@@ -1,0 +1,17 @@
+{
+  "name": "CONNECT OS",
+  "short_name": "CONNECT OS",
+  "description": "A premium macOS-inspired web operating system powered by Flask and MongoDB Atlas.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090d16",
+  "theme_color": "#0A84FF",
+  "icons": [
+    {
+      "src": "/static/icons/connect-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0B1224" />
+  <meta name="description" content="CONNECT OS — A modern macOS-inspired web operating system powered by Flask and MongoDB Atlas." />
+  <title>CONNECT OS</title>
+  <link rel="icon" type="image/svg+xml" href="/static/icons/connect-logo.svg" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="stylesheet" href="/static/vendor/bootstrap.min.css" />
+  <link rel="stylesheet" href="/static/css/os-core.css" />
+  <link rel="stylesheet" href="/static/css/desktop.css" />
+  <link rel="stylesheet" href="/static/css/apps.css" />
+</head>
+<body class="cos-body theme-dark">
+  <!-- Brightness Dimmer Overlay -->
+  <div id="brightness-overlay" class="brightness-overlay" aria-hidden="true"></div>
+
+  <!-- Boot Screen -->
+  <section id="boot-screen" class="boot-screen" aria-label="CONNECT OS Boot Screen">
+    <div class="boot-glow"></div>
+    <div class="boot-center">
+      <div class="boot-logo-wrap">
+        <svg class="boot-logo-svg" viewBox="0 0 120 120" aria-hidden="true">
+          <defs>
+            <linearGradient id="bootGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#38BDF8" />
+              <stop offset="50%" stop-color="#818CF8" />
+              <stop offset="100%" stop-color="#F472B6" />
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="44" fill="none" stroke="url(#bootGrad)" stroke-width="7" stroke-dasharray="210 60" stroke-linecap="round" class="boot-ring-spin" />
+          <circle cx="60" cy="60" r="24" fill="none" stroke="#F8FAFC" stroke-width="5" opacity="0.92" />
+          <circle cx="92" cy="34" r="6" fill="#38BDF8" />
+          <circle cx="28" cy="86" r="6" fill="#F472B6" />
+        </svg>
+      </div>
+      <div class="boot-brand">CONNECT <span>OS</span></div>
+      <div class="boot-progress-track">
+        <div id="boot-progress-bar" class="boot-progress-bar"></div>
+      </div>
+      <div id="boot-status-text" class="boot-status-text">Initializing kernel &amp; services...</div>
+    </div>
+  </section>
+
+  <!-- Auth / Login Screen -->
+  <section id="auth-screen" class="auth-screen hidden" aria-label="CONNECT OS Sign In">
+    <div class="auth-backdrop"></div>
+    <div class="auth-top-bar">
+      <div class="auth-os-pill">
+        <span class="dot-live"></span> CONNECT OS 2.4
+      </div>
+      <div id="auth-live-clock" class="auth-top-clock">12:00 PM</div>
+    </div>
+    <div class="auth-center-wrap">
+      <div class="auth-card glass-panel">
+        <div class="auth-header">
+          <img src="/static/icons/connect-logo.svg" alt="CONNECT OS" class="auth-logo" />
+          <h1 class="auth-title">CONNECT OS</h1>
+          <p class="auth-subtitle">Your Cloud-Synced Desktop Environment</p>
+        </div>
+
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="auth-tab active" data-auth-tab="login" role="tab">Sign In</button>
+          <button type="button" class="auth-tab" data-auth-tab="register" role="tab">Create Account</button>
+        </div>
+
+        <div id="auth-error-box" class="auth-error-box hidden" role="alert"></div>
+
+        <!-- Login Form -->
+        <form id="login-form" class="auth-form" autocomplete="on">
+          <div class="mb-3">
+            <label class="form-label cos-label" for="login-identifier">Username or Email</label>
+            <input id="login-identifier" type="text" class="form-control cos-input" placeholder="aryankr or user@example.com" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label cos-label" for="login-password">Password</label>
+            <input id="login-password" type="password" class="form-control cos-input" placeholder="Enter your password" required />
+          </div>
+          <button type="submit" id="login-submit-btn" class="btn cos-btn-primary w-100">
+            <span>Unlock Desktop</span>
+          </button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="register-form" class="auth-form hidden" autocomplete="on">
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label cos-label" for="reg-username">Username</label>
+              <input id="reg-username" type="text" class="form-control cos-input" placeholder="aryan" required minlength="2" />
+            </div>
+            <div class="col-6">
+              <label class="form-label cos-label" for="reg-display">Display Name</label>
+              <input id="reg-display" type="text" class="form-control cos-input" placeholder="Aryan Kumar" />
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label cos-label" for="reg-email">Email Address</label>
+            <input id="reg-email" type="email" class="form-control cos-input" placeholder="you@connectos.dev" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label cos-label" for="reg-password">Password (min 6 chars)</label>
+            <input id="reg-password" type="password" class="form-control cos-input" placeholder="Create a secure password" required minlength="6" />
+          </div>
+          <button type="submit" id="register-submit-btn" class="btn cos-btn-primary w-100">
+            <span>Create CONNECT ID</span>
+          </button>
+        </form>
+
+        <div class="auth-footer-note">
+          <span>Encrypted with bcrypt &amp; JWT &bull; Synced to MongoDB Atlas</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Lock Screen -->
+  <section id="lock-screen" class="lock-screen hidden" aria-label="CONNECT OS Lock Screen">
+    <div class="lock-backdrop"></div>
+    <div class="lock-clock-block">
+      <div id="lock-date" class="lock-date">Monday, November 30</div>
+      <div id="lock-time" class="lock-time">14:30</div>
+    </div>
+    <div class="lock-user-block glass-panel">
+      <div id="lock-avatar" class="lock-avatar">A</div>
+      <div id="lock-display-name" class="lock-username">User</div>
+      <form id="lock-unlock-form" class="lock-form">
+        <div class="lock-input-group">
+          <input id="lock-password-input" type="password" class="form-control cos-input" placeholder="Enter Password to Unlock" required />
+          <button type="submit" class="btn cos-btn-primary lock-go-btn" title="Unlock">&rarr;</button>
+        </div>
+        <div id="lock-error" class="lock-error hidden"></div>
+      </form>
+      <button type="button" id="lock-switch-user-btn" class="btn btn-link lock-switch-btn">Switch User / Sign Out</button>
+    </div>
+  </section>
+
+  <!-- Main Desktop Environment -->
+  <main id="desktop-shell" class="desktop-shell hidden" aria-label="CONNECT OS Desktop">
+    <!-- Wallpaper Layer -->
+    <div id="wallpaper-layer" class="wallpaper-layer wp-aurora-connect"></div>
+
+    <!-- Top Menu Bar -->
+    <header id="menu-bar" class="menu-bar glass-bar" role="menubar">
+      <div class="menu-bar-left">
+        <div class="menu-dropdown-wrap">
+          <button type="button" id="connect-menu-btn" class="menu-item menu-brand-btn" aria-haspopup="true" title="CONNECT OS Menu">
+            <svg class="menu-brand-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="40 12" stroke-linecap="round"/>
+              <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            </svg>
+            <span class="menu-brand-text">CONNECT</span>
+          </button>
+          <div id="connect-menu-dropdown" class="os-dropdown-menu hidden"></div>
+        </div>
+
+        <span id="active-app-label" class="menu-active-app">Finder</span>
+        <nav id="app-menus-container" class="app-menus-container" aria-label="Application Menus"></nav>
+      </div>
+
+      <div class="menu-bar-right">
+        <button type="button" id="spaces-indicator-btn" class="tray-btn spaces-pill" title="Virtual Desktops (Spaces)">
+          <span id="spaces-indicator-text">Desktop 1</span>
+        </button>
+
+        <button type="button" id="spotlight-trigger-btn" class="tray-btn" title="Spotlight Search (Alt+Space)" aria-label="Spotlight Search">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35" stroke-linecap="round"/>
+          </svg>
+        </button>
+
+        <div class="tray-popover-wrap">
+          <button type="button" id="wifi-tray-btn" class="tray-btn" title="Wi-Fi Status" aria-label="Wi-Fi Status">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12.55a11 11 0 0 1 14.08 0" stroke-linecap="round"/>
+              <path d="M8.53 16.11a6 6 0 0 1 6.95 0" stroke-linecap="round"/>
+              <circle cx="12" cy="19.5" r="1" fill="currentColor"/>
+            </svg>
+          </button>
+          <div id="wifi-popover" class="tray-popover glass-panel hidden"></div>
+        </div>
+
+        <div class="tray-popover-wrap">
+          <button type="button" id="battery-tray-btn" class="tray-btn" title="Battery Status" aria-label="Battery Status">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="7" width="17" height="10" rx="2"/>
+              <path d="M22 11v2" stroke-linecap="round"/>
+              <rect id="battery-fill-rect" x="4.5" y="9.5" width="11" height="5" rx="0.8" fill="currentColor" stroke="none"/>
+            </svg>
+            <span id="battery-pct-label" class="tray-mini-text">100%</span>
+          </button>
+          <div id="battery-popover" class="tray-popover glass-panel hidden"></div>
+        </div>
+
+        <button type="button" id="control-center-btn" class="tray-btn" title="Control Center" aria-label="Control Center">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="6" rx="3"/><circle cx="8" cy="7" r="1.5" fill="currentColor"/>
+            <rect x="3" y="14" width="18" height="6" rx="3"/><circle cx="16" cy="17" r="1.5" fill="currentColor"/>
+          </svg>
+        </button>
+
+        <button type="button" id="notification-center-btn" class="tray-btn tray-datetime" title="Notification Center">
+          <span id="menubar-datetime">Mon Nov 30 &nbsp;2:30 PM</span>
+          <span id="notif-badge-dot" class="notif-badge-dot hidden"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Desktop Workspace Area -->
+    <div id="desktop-stage" class="desktop-stage">
+      <!-- Desktop Icons Grid -->
+      <div id="desktop-icons" class="desktop-icons" aria-label="Desktop Icons"></div>
+
+      <!-- Desktop Widgets Container -->
+      <div id="desktop-widgets" class="desktop-widgets" aria-label="Desktop Widgets"></div>
+
+      <!-- Snap Preview Overlay -->
+      <div id="snap-preview-overlay" class="snap-preview-overlay hidden" aria-hidden="true"></div>
+
+      <!-- Windows Layer -->
+      <div id="windows-layer" class="windows-layer"></div>
+    </div>
+
+    <!-- Control Center Panel -->
+    <aside id="control-center" class="control-center glass-panel hidden" aria-label="Control Center"></aside>
+
+    <!-- Notification Center Drawer -->
+    <aside id="notification-center" class="notification-center glass-panel hidden" aria-label="Notification Center"></aside>
+
+    <!-- Spaces / Mission Control Bar -->
+    <div id="spaces-overlay" class="spaces-overlay hidden" aria-label="Virtual Desktops Overview"></div>
+
+    <!-- Spotlight Universal Search -->
+    <div id="spotlight-overlay" class="spotlight-overlay hidden" role="dialog" aria-label="Spotlight Search">
+      <div class="spotlight-modal glass-panel">
+        <div class="spotlight-input-row">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35" stroke-linecap="round"/>
+          </svg>
+          <input id="spotlight-input" type="text" class="spotlight-input" placeholder="Search apps, files, notes, settings, or type math like 24*7..." autocomplete="off" />
+          <kbd class="spotlight-kbd">ESC</kbd>
+        </div>
+        <div id="spotlight-results" class="spotlight-results"></div>
+      </div>
+    </div>
+
+    <!-- Toast Notifications Container -->
+    <div id="toast-container" class="cos-toast-container" aria-live="polite"></div>
+
+    <!-- Desktop Context Menu -->
+    <div id="context-menu" class="os-dropdown-menu context-menu hidden" role="menu"></div>
+
+    <!-- Floating Bottom Dock -->
+    <footer id="dock-wrapper" class="dock-wrapper" aria-label="Application Dock">
+      <div id="dock-bar" class="dock-bar glass-panel"></div>
+    </footer>
+
+    <!-- System Modal (About / Shortcuts / Dialogs) -->
+    <div id="os-modal-backdrop" class="os-modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div id="os-modal-card" class="os-modal-card glass-panel"></div>
+    </div>
+  </main>
+
+  <script src="/static/vendor/bootstrap.bundle.min.js"></script>
+  <script type="module" src="/static/js/main.js"></script>
+</body>
+</html>
