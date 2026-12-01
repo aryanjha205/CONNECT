@@ -3,6 +3,7 @@
  */
 import { apiRequest } from "../api.js";
 import { pushNotification } from "../state.js";
+import { SF } from "../sf-icons.js";
 
 export function mountWebBrowser(container, _winObj, launchArgs = {}) {
   let tabs = [
@@ -26,10 +27,10 @@ export function mountWebBrowser(container, _winObj, launchArgs = {}) {
       <div class="browser-tabs-bar" id="wb-tabs-bar"></div>
       <div class="app-toolbar" style="gap:6px">
         <div class="d-flex gap-1">
-          <button class="cos-btn-ghost" id="wb-back" title="Back">&larr;</button>
-          <button class="cos-btn-ghost" id="wb-fwd" title="Forward">&rarr;</button>
-          <button class="cos-btn-ghost" id="wb-reload" title="Reload">&#x21bb;</button>
-          <button class="cos-btn-ghost" id="wb-home" title="Home">🏠</button>
+          <button class="cos-btn-ghost" id="wb-back" title="Back">${SF.back(14)}</button>
+          <button class="cos-btn-ghost" id="wb-fwd" title="Forward">${SF.forward(14)}</button>
+          <button class="cos-btn-ghost" id="wb-reload" title="Reload">${SF.refresh(13)}</button>
+          <button class="cos-btn-ghost" id="wb-home" title="Home">${SF.home(14)}</button>
         </div>
         <form id="wb-url-form" class="flex-1 d-flex gap-2" style="flex:1;min-width:180px">
           <input type="text" id="wb-url-input" class="form-control form-control-sm cos-input" placeholder="Enter URL (https://...) or search DuckDuckGo / Wikipedia..." />
@@ -188,7 +189,7 @@ export function mountWebBrowser(container, _winObj, launchArgs = {}) {
                 (b) => `
               <div class="col-6 col-md-3">
                 <div class="settings-group text-center mb-0 h-100" style="cursor:pointer" data-go="${b.url}">
-                  <div style="font-size:1.5rem">🌐</div>
+                  <div class="d-inline-flex align-items-center justify-content-center rounded-3 text-white mb-1" style="width:36px;height:36px;background:var(--accent)">${SF.globe(18)}</div>
                   <div class="fw-semibold small text-truncate mt-1">${b.title}</div>
                 </div>
               </div>`

@@ -50,10 +50,54 @@ async function runBootAnimation() {
   setTimeout(() => bootEl.classList.add("hidden"), 620);
 }
 
-function showAuthScreen() {
+const LAST_USER_KEY = "connect_os_last_user";
+
+function _renderLoginUserState(forceManual = false) {
+  const avatarEl = document.getElementById("mac-login-avatar");
+  const titleEl = document.getElementById("mac-login-display-name");
+  const idWrap = document.getElementById("mac-identifier-wrap");
+  const idInput = document.getElementById("login-identifier");
+  const switchBtn = document.getElementById("mac-switch-user-btn");
+  const hintEl = document.getElementById("mac-login-hint");
+
+  let remembered = null;
+  if (!forceManual) {
+    try {
+      remembered = JSON.parse(localStorage.getItem(LAST_USER_KEY) || "null");
+    } catch {
+      remembered = null;
+    }
+  }
+
+  if (remembered && remembered.username) {
+    const label = remembered.display_name || remembered.username;
+    avatarEl.textContent = label[0].toUpperCase();
+    avatarEl.style.background = "linear-gradient(135deg, #38bdf8, #818cf8)";
+    titleEl.textContent = label;
+    idInput.value = remembered.username;
+    idWrap.classList.add("hidden");
+    switchBtn.classList.remove("hidden");
+    hintEl.textContent = "Enter your password to log in";
+    setTimeout(() => document.getElementById("login-password")?.focus(), 40);
+  } else {
+    avatarEl.innerHTML = `<svg viewBox="0 0 64 64" width="46" height="46" fill="none"><circle cx="32" cy="24" r="11" fill="rgba(255,255,255,0.92)"/><path d="M13 52c2-10 10-16 19-16s17 6 19 16" fill="rgba(255,255,255,0.92)"/></svg>`;
+    avatarEl.style.background = "";
+    titleEl.textContent = "Sign In to CONNECT OS";
+    idInput.value = "";
+    idWrap.classList.remove("hidden");
+    switchBtn.classList.add("hidden");
+    hintEl.textContent = "Enter account name & password, or Set Up New Mac below";
+    setTimeout(() => idInput?.focus(), 40);
+  }
+}
+
+function showAuthScreen(startInSetup = false) {
   document.getElementById("desktop-shell").classList.add("hidden");
   document.getElementById("lock-screen").classList.add("hidden");
   document.getElementById("auth-screen").classList.remove("hidden");
+  document.getElementById("mac-login-view").classList.toggle("hidden", startInSetup);
+  document.getElementById("mac-setup-view").classList.toggle("hidden", !startInSetup);
+  if (!startInSetup) _renderLoginUserState(false);
 }
 
 function showLockScreen() {
@@ -74,6 +118,10 @@ function showLockScreen() {
 
 async function enterDesktop(user, preferences) {
   osState.user = user;
+  localStorage.setItem(
+    LAST_USER_KEY,
+    JSON.stringify({ username: user.username, display_name: user.display_name })
+  );
   if (preferences) {
     Object.assign(osState.preferences, preferences);
   }
@@ -155,28 +203,93 @@ async function handleLogout() {
 }
 
 function setupAuthUI() {
-  const tabs = document.querySelectorAll("[data-auth-tab]");
+  const loginView = document.getElementById("mac-login-view");
+  const setupView = document.getElementById("mac-setup-view");
+  const step1 = document.getElementById("setup-step-1");
+  const step2 = document.getElementById("setup-step-2");
   const loginForm = document.getElementById("login-form");
   const regForm = document.getElementById("register-form");
   const errBox = document.getElementById("auth-error-box");
+  const setupErrBox = document.getElementById("setup-error-box");
+  let chosenSetupTheme = "dark";
 
   const showErr = (msg) => {
     if (!msg) errBox.classList.add("hidden");
     else {
       errBox.textContent = msg;
       errBox.classList.remove("hidden");
+      loginForm.classList.remove("mac-shake");
+      void loginForm.offsetWidth;
+      loginForm.classList.add("mac-shake");
     }
   };
 
-  tabs.forEach((tab) => {
-    tab.addEventListener("click", () => {
-      tabs.forEach((t) => t.classList.remove("active"));
-      tab.classList.add("active");
-      showErr("");
-      const mode = tab.dataset.authTab;
-      loginForm.classList.toggle("hidden", mode !== "login");
-      regForm.classList.toggle("hidden", mode !== "register");
+  const showSetupErr = (msg) => {
+    if (!msg) setupErrBox.classList.add("hidden");
+    else {
+      setupErrBox.textContent = msg;
+      setupErrBox.classList.remove("hidden");
+    }
+  };
+
+  document.getElementById("mac-switch-user-btn")?.addEventListener("click", () => {
+    showErr("");
+    _renderLoginUserState(true);
+  });
+
+  document.getElementById("mac-open-setup-btn")?.addEventListener("click", () => {
+    showErr("");
+    showSetupErr("");
+    loginView.classList.add("hidden");
+    setupView.classList.remove("hidden");
+    step1.classList.remove("hidden");
+    step2.classList.add("hidden");
+  });
+
+  document.getElementById("mac-replay-boot-btn")?.addEventListener("click", async () => {
+    await runBootAnimation();
+  });
+
+  document.getElementById("setup-back-to-login-1")?.addEventListener("click", () => {
+    setupView.classList.add("hidden");
+    loginView.classList.remove("hidden");
+    _renderLoginUserState(false);
+  });
+
+  document.getElementById("setup-next-step-btn")?.addEventListener("click", () => {
+    step1.classList.add("hidden");
+    step2.classList.remove("hidden");
+    setTimeout(() => document.getElementById("reg-display")?.focus(), 40);
+  });
+
+  document.getElementById("setup-prev-step-btn")?.addEventListener("click", () => {
+    showSetupErr("");
+    step2.classList.add("hidden");
+    step1.classList.remove("hidden");
+  });
+
+  document.querySelectorAll("[data-setup-theme]").forEach((card) => {
+    card.addEventListener("click", () => {
+      document.querySelectorAll("[data-setup-theme]").forEach((c) => c.classList.remove("active"));
+      card.classList.add("active");
+      chosenSetupTheme = card.dataset.setupTheme;
     });
+  });
+
+  // Auto-derive Account Name from Full Name like macOS Setup Assistant
+  const fullNameEl = document.getElementById("reg-display");
+  const accountNameEl = document.getElementById("reg-username");
+  let accountManuallyEdited = false;
+  accountNameEl?.addEventListener("input", () => {
+    accountManuallyEdited = accountNameEl.value.trim().length > 0;
+  });
+  fullNameEl?.addEventListener("input", () => {
+    if (!accountManuallyEdited && accountNameEl) {
+      accountNameEl.value = fullNameEl.value
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "")
+        .slice(0, 24);
+    }
   });
 
   loginForm.addEventListener("submit", async (e) => {
@@ -193,6 +306,7 @@ function setupAuthUI() {
         }),
       });
       setToken(res.token);
+      document.getElementById("login-password").value = "";
       await enterDesktop(res.user, res.preferences);
     } catch (err) {
       showErr(err.message);
@@ -203,9 +317,16 @@ function setupAuthUI() {
 
   regForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    showErr("");
+    showSetupErr("");
+    const pw = document.getElementById("reg-password").value;
+    const confirmPw = document.getElementById("reg-password-confirm").value;
+    if (pw !== confirmPw) {
+      showSetupErr("Passwords do not match. Please verify both fields.");
+      return;
+    }
     const btn = document.getElementById("register-submit-btn");
     btn.disabled = true;
+    btn.textContent = "Setting up your Mac...";
     try {
       const res = await apiRequest("/api/auth/register", {
         method: "POST",
@@ -213,15 +334,23 @@ function setupAuthUI() {
           username: document.getElementById("reg-username").value.trim(),
           display_name: document.getElementById("reg-display").value.trim(),
           email: document.getElementById("reg-email").value.trim(),
-          password: document.getElementById("reg-password").value,
+          password: pw,
         }),
       });
       setToken(res.token);
+      if (chosenSetupTheme && chosenSetupTheme !== "dark") {
+        await apiRequest("/api/preferences", {
+          method: "PUT",
+          body: JSON.stringify({ theme: chosenSetupTheme }),
+        }).catch(() => {});
+        res.preferences.theme = chosenSetupTheme;
+      }
       await enterDesktop(res.user, res.preferences);
     } catch (err) {
-      showErr(err.message);
+      showSetupErr(err.message);
     } finally {
       btn.disabled = false;
+      btn.textContent = "Create Account";
     }
   });
 
@@ -247,17 +376,24 @@ function setupAuthUI() {
   document.getElementById("lock-switch-user-btn").addEventListener("click", handleLogout);
 
   // Auth & lock live clocks
-  setInterval(() => {
+  const syncAuthClock = () => {
     const now = new Date();
-    const t = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    const d = now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+    const tShort = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+    const t12 = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    const dLong = now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
     const ac = document.getElementById("auth-live-clock");
+    const ab = document.getElementById("auth-time-big");
+    const ad = document.getElementById("auth-date-big");
     const lt = document.getElementById("lock-time");
     const ld = document.getElementById("lock-date");
-    if (ac) ac.textContent = t;
-    if (lt) lt.textContent = t;
-    if (ld) ld.textContent = d;
-  }, 1000);
+    if (ac) ac.textContent = t12;
+    if (ab) ab.textContent = tShort;
+    if (ad) ad.textContent = dLong;
+    if (lt) lt.textContent = tShort;
+    if (ld) ld.textContent = dLong;
+  };
+  syncAuthClock();
+  setInterval(syncAuthClock, 1000);
 }
 
 window.addEventListener("online", async () => {

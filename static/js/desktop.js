@@ -5,6 +5,7 @@ import { osState, on, emit, pushNotification } from "./state.js";
 import { apiRequest } from "./api.js";
 import { launchApp, getAllApps } from "./apps/registry.js";
 import { switchSpace, moveWindowToSpace, getActiveWindow } from "./window-manager.js";
+import { SF } from "./sf-icons.js";
 
 export const WALLPAPERS = [
   { id: "aurora-connect", name: "Aurora Connect", className: "wp-aurora-connect" },
@@ -148,8 +149,8 @@ export function renderDesktopIcons() {
         label: f.name,
         svg:
           f.type === "folder"
-            ? `<svg viewBox="0 0 48 48" width="42" height="42"><path d="M6 12a4 4 0 014-4h10l4 4h14a4 4 0 014 4v20a4 4 0 01-4 4H10a4 4 0 01-4-4V12z" fill="#38bdf8"/></svg>`
-            : `<svg viewBox="0 0 48 48" width="42" height="42"><rect x="10" y="6" width="28" height="36" rx="4" fill="#e2e8f0"/><path d="M16 17h16M16 23h16M16 29h10" stroke="#475569" stroke-width="2" stroke-linecap="round"/></svg>`,
+            ? SF.macFolder(44)
+            : SF.macFile(40),
         onOpen: () => {
           if (f.type === "folder") launchApp("file-manager", { folderId: f.id });
           else launchApp("text-editor", { fileId: f.id });
@@ -212,7 +213,7 @@ export function renderDesktopWidgets() {
             <div style="font-size:1.15rem;font-weight:700">${osState.eventsCache.length} Scheduled</div>
             <div style="font-size:0.75rem;color:var(--text-secondary)">${osState.notesCache.length} Notes &bull; Cloud Synced</div>
           </div>
-          <div style="font-size:1.6rem">☀️</div>
+          <div style="color:#fbbf24">${SF.sun(24)}</div>
         </div>
       </div>
     `;

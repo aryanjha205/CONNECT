@@ -443,4 +443,9 @@
   .notification-center {
     width: calc(100vw - 24px);
   }
+  .mac-setup-row {
+    grid-template-columns: 1fr;
+    text-align: left;
+    gap: 4px;
+  }
 }

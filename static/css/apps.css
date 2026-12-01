@@ -17,24 +17,29 @@
 }
 
 .app-sidebar {
-  width: 210px;
+  width: 198px;
   flex-shrink: 0;
-  background: var(--surface-card);
+  background: rgba(255, 255, 255, 0.04);
   border-right: 1px solid var(--border-subtle);
-  padding: 12px 10px;
+  padding: 10px 8px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   overflow-y: auto;
 }
 
+html[data-theme="light"] .app-sidebar,
+body.theme-light .app-sidebar {
+  background: rgba(15, 23, 42, 0.035);
+}
+
 .app-sidebar-title {
-  font-size: 0.68rem;
+  font-size: 0.67rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   color: var(--text-muted);
-  padding: 8px 10px 4px;
+  padding: 10px 10px 4px;
 }
 
 .app-nav-btn {
@@ -42,15 +47,19 @@
   background: transparent;
   color: var(--text-primary);
   text-align: left;
-  padding: 7px 10px;
-  border-radius: 8px;
-  font-size: 0.82rem;
+  padding: 6px 10px;
+  border-radius: 7px;
+  font-size: 0.81rem;
   font-weight: 500;
   display: flex;
   align-items: center;
   gap: 9px;
   cursor: pointer;
-  transition: background 0.14s ease;
+  transition: background 0.12s ease;
+}
+
+.app-nav-btn .sf-icon {
+  color: var(--accent);
 }
 
 .app-nav-btn:hover {
@@ -58,8 +67,14 @@
 }
 
 .app-nav-btn.active {
-  background: var(--accent);
-  color: #fff;
+  background: rgba(120, 120, 128, 0.24);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+html[data-theme="light"] .app-nav-btn.active,
+body.theme-light .app-nav-btn.active {
+  background: rgba(15, 23, 42, 0.1);
 }
 
 .app-main {
@@ -75,33 +90,62 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 12px;
+  padding: 8px 14px;
   border-bottom: 1px solid var(--border-subtle);
-  background: var(--surface-card);
+  background: rgba(255, 255, 255, 0.02);
   flex-wrap: wrap;
+}
+
+.mac-segmented {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  gap: 2px;
+}
+
+.mac-seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 0.76rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mac-seg-btn.active {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
 }
 
 .app-body-scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 14px;
+  padding: 16px;
 }
 
 /* File Manager */
 .fm-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  gap: 14px;
 }
 
 .fm-item-card {
-  border-radius: 12px;
-  padding: 10px 8px;
+  border-radius: 10px;
+  padding: 10px 6px;
   text-align: center;
   cursor: pointer;
   border: 1px solid transparent;
-  transition: background 0.14s ease, border-color 0.14s ease;
+  transition: background 0.12s ease;
 }
 
 .fm-item-card:hover {
@@ -109,12 +153,13 @@
 }
 
 .fm-item-card.selected {
-  background: var(--accent-soft);
-  border-color: var(--accent);
+  background: rgba(10, 132, 255, 0.22);
+  border-color: rgba(10, 132, 255, 0.5);
 }
 
 .fm-item-name {
-  font-size: 0.78rem;
+  font-size: 0.77rem;
+  font-weight: 500;
   margin-top: 6px;
   word-break: break-word;
   display: -webkit-box;
@@ -124,13 +169,15 @@
 }
 
 .fm-preview-pane {
-  width: 240px;
+  width: 235px;
   flex-shrink: 0;
   border-left: 1px solid var(--border-subtle);
-  background: var(--surface-card);
-  padding: 14px;
+  background: rgba(255, 255, 255, 0.025);
+  padding: 16px;
   overflow-y: auto;
+  overflow-x: hidden;
   font-size: 0.8rem;
+  word-wrap: break-word;
 }
 
 /* Browser */

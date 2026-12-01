@@ -4,6 +4,7 @@
 import { osState, emit } from "../state.js";
 import { apiRequest } from "../api.js";
 import { audioFX } from "../audio-fx.js";
+import { SF } from "../sf-icons.js";
 
 const BUILTIN_TRACKS = [
   { id: "synth-1", title: "Aurora Drift", artist: "CONNECT Synth", duration: 120, synthNotes: [220, 277.18, 329.63, 440, 329.63, 277.18], tempo: 480, color: "#38BDF8" },
@@ -33,7 +34,7 @@ export function mountMusicPlayer(container, _winObj, launchArgs = {}) {
       </aside>
       <div class="app-main p-4 d-flex flex-column justify-content-between">
         <div class="d-flex align-items-center gap-3">
-          <div id="mp-art" class="rounded-4 d-flex align-items-center justify-content-center" style="width:92px;height:92px;font-size:2.4rem;background:linear-gradient(135deg,#38bdf8,#818cf8);flex-shrink:0">🎵</div>
+          <div id="mp-art" class="rounded-4 d-flex align-items-center justify-content-center text-white" style="width:92px;height:92px;background:linear-gradient(135deg,#fb7185,#e11d48);flex-shrink:0">${SF.music(40)}</div>
           <div class="min-w-0">
             <div class="text-uppercase small text-secondary fw-bold">Now Playing</div>
             <h4 class="fw-bold m-0 text-truncate" id="mp-title">Aurora Drift</h4>
@@ -51,16 +52,16 @@ export function mountMusicPlayer(container, _winObj, launchArgs = {}) {
           <input type="range" id="mp-seek" min="0" max="100" value="0" class="cc-range mb-3" />
           <div class="d-flex align-items-center justify-content-between">
             <div class="d-flex gap-2">
-              <button class="cos-btn-ghost" id="mp-shuffle" title="Shuffle">🔀</button>
-              <button class="cos-btn-ghost" id="mp-repeat" title="Repeat">🔁</button>
+              <button class="cos-btn-ghost" id="mp-shuffle" title="Shuffle">${SF.shuffle(14)}</button>
+              <button class="cos-btn-ghost" id="mp-repeat" title="Repeat">${SF.repeat(14)}</button>
             </div>
             <div class="d-flex align-items-center gap-2">
-              <button class="cos-btn-ghost px-3" id="mp-prev">&laquo;</button>
-              <button class="cos-btn-primary px-4" id="mp-play">▶ Play</button>
-              <button class="cos-btn-ghost px-3" id="mp-next">&raquo;</button>
+              <button class="cos-btn-ghost px-3" id="mp-prev">${SF.back(14)}</button>
+              <button class="cos-btn-primary px-4 d-inline-flex align-items-center gap-1" id="mp-play">${SF.play(14)} Play</button>
+              <button class="cos-btn-ghost px-3" id="mp-next">${SF.forward(14)}</button>
             </div>
             <div class="d-flex align-items-center gap-2" style="width:130px">
-              <span>🔊</span>
+              <span class="text-secondary">${SF.volume(15)}</span>
               <input type="range" id="mp-vol" min="0" max="100" value="${osState.preferences.volume ?? 75}" class="cc-range" />
             </div>
           </div>
@@ -114,7 +115,7 @@ export function mountMusicPlayer(container, _winObj, launchArgs = {}) {
       .map(
         (t, idx) => `
       <button class="app-nav-btn text-truncate ${idx === currentIdx ? "active" : ""}" data-tidx="${idx}">
-        🎵 ${t.title}
+        ${SF.music(14)} <span class="text-truncate">${t.title}</span>
       </button>`
       )
       .join("");

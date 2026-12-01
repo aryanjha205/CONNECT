@@ -18,6 +18,7 @@ import {
   showShortcutsModal,
 } from "./desktop.js";
 import { openSpotlight } from "./spotlight.js";
+import { SF } from "./sf-icons.js";
 
 let activeMenuDropdown = null;
 
@@ -333,20 +334,20 @@ export function renderControlCenter() {
   cc.innerHTML = `
     <div class="cc-grid">
       <div class="cc-tile ${p.wifi_enabled ? "active" : ""}" id="cc-wifi">
-        <div class="cc-tile-icon">📶</div>
+        <div class="cc-tile-icon">${SF.wifi(15)}</div>
         <div><div class="cc-tile-title">Wi-Fi</div><div class="cc-tile-sub">${p.wifi_enabled && navigator.onLine ? "Connected" : "Off"}</div></div>
       </div>
       <div class="cc-tile ${p.bluetooth_enabled ? "active" : ""}" id="cc-bt">
-        <div class="cc-tile-icon">ᛒ</div>
+        <div class="cc-tile-icon">${SF.bluetooth(15)}</div>
         <div><div class="cc-tile-title">Bluetooth</div><div class="cc-tile-sub">${p.bluetooth_enabled ? "On" : "Off"}</div></div>
       </div>
       <div class="cc-tile ${p.theme === "dark" ? "active" : ""}" id="cc-theme">
-        <div class="cc-tile-icon">${p.theme === "dark" ? "🌙" : "☀️"}</div>
-        <div><div class="cc-tile-title">Appearance</div><div class="cc-tile-sub">${p.theme === "dark" ? "Dark Mode" : "Light Mode"}</div></div>
+        <div class="cc-tile-icon">${p.theme === "dark" ? SF.moon(15) : SF.sun(15)}</div>
+        <div><div class="cc-tile-title">Appearance</div><div class="cc-tile-sub">${p.theme === "dark" ? "Dark" : "Light"}</div></div>
       </div>
       <div class="cc-tile ${p.dnd_enabled ? "active" : ""}" id="cc-dnd">
-        <div class="cc-tile-icon">🔕</div>
-        <div><div class="cc-tile-title">Focus / DND</div><div class="cc-tile-sub">${p.dnd_enabled ? "Silenced" : "Active"}</div></div>
+        <div class="cc-tile-icon">${SF.bellOff(15)}</div>
+        <div><div class="cc-tile-title">Focus</div><div class="cc-tile-sub">${p.dnd_enabled ? "Do Not Disturb" : "Active"}</div></div>
       </div>
     </div>
 

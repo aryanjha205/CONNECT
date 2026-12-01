@@ -4,6 +4,7 @@
 import { apiRequest } from "../api.js";
 import { osState, emit, pushNotification } from "../state.js";
 import { launchApp } from "./registry.js";
+import { SF } from "../sf-icons.js";
 
 export function mountNotes(container, winObj, launchArgs = {}) {
   let notes = [];
@@ -28,10 +29,10 @@ export function mountNotes(container, winObj, launchArgs = {}) {
             <button class="cos-btn-ghost" data-cmd="formatBlock" data-val="H3">H3</button>
           </div>
           <div class="d-flex gap-1">
-            <button class="cos-btn-ghost" id="notes-pin-btn" title="Pin Note">📌</button>
-            <button class="cos-btn-ghost" id="notes-ai-btn">✨ Summarize AI</button>
+            <button class="cos-btn-ghost" id="notes-pin-btn" title="Pin Note">${SF.pin(14)}</button>
+            <button class="cos-btn-ghost d-inline-flex align-items-center gap-1" id="notes-ai-btn">${SF.sparkles(13)} Summarize</button>
             <button class="cos-btn-primary btn-sm" id="notes-save-btn">Save</button>
-            <button class="cos-btn-ghost text-danger" id="notes-del-btn">🗑️</button>
+            <button class="cos-btn-ghost text-danger" id="notes-del-btn" title="Delete">${SF.trash(14)}</button>
           </div>
         </div>
         <div class="px-3 pt-3 pb-1 border-bottom" style="border-color:var(--border-subtle) !important">
@@ -75,7 +76,7 @@ export function mountNotes(container, winObj, launchArgs = {}) {
             .map(
               (n) => `
           <button class="app-nav-btn flex-column align-items-start gap-0 ${n.id === activeId ? "active" : ""}" data-nid="${n.id}">
-            <div class="fw-semibold text-truncate w-100">${n.pinned ? "📌 " : ""}${n.title}</div>
+            <div class="fw-semibold text-truncate w-100 d-flex align-items-center gap-1">${n.pinned ? SF.pin(12) : ""}<span>${n.title}</span></div>
             <div style="font-size:0.68rem;opacity:0.7">${n.updated_at ? new Date(n.updated_at).toLocaleDateString() : ""}</div>
           </button>`
             )

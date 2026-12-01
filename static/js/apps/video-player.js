@@ -4,6 +4,7 @@
 import { apiRequest } from "../api.js";
 import { osState } from "../state.js";
 import { audioFX } from "../audio-fx.js";
+import { SF } from "../sf-icons.js";
 
 export function mountVideoPlayer(container, _winObj, launchArgs = {}) {
   let playing = false;
@@ -38,10 +39,10 @@ export function mountVideoPlayer(container, _winObj, launchArgs = {}) {
         <video id="vp-video-el" class="w-100 h-100 hidden" playsinline></video>
       </div>
       <div class="app-toolbar">
-        <button class="cos-btn-primary btn-sm px-3" id="vp-play">▶ Play</button>
+        <button class="cos-btn-primary btn-sm px-3 d-inline-flex align-items-center gap-1" id="vp-play">${SF.play(13)} Play</button>
         <input type="range" id="vp-seek" min="0" max="100" value="0" class="cc-range flex-1" style="flex:1" />
         <span class="small text-secondary" id="vp-time">0:00 / 0:30</span>
-        <button class="cos-btn-ghost" id="vp-mute">🔊</button>
+        <button class="cos-btn-ghost" id="vp-mute">${SF.volume(14)}</button>
       </div>
     </div>
   `;
@@ -141,7 +142,7 @@ export function mountVideoPlayer(container, _winObj, launchArgs = {}) {
 
   playBtn.onclick = () => {
     playing = !playing;
-    playBtn.textContent = playing ? "⏸ Pause" : "▶ Play";
+    playBtn.innerHTML = playing ? `${SF.pause(13)} Pause` : `${SF.play(13)} Play`;
     if (mode === "file") {
       if (playing) videoEl.play();
       else videoEl.pause();
@@ -158,7 +159,7 @@ export function mountVideoPlayer(container, _winObj, launchArgs = {}) {
   };
   container.querySelector("#vp-mute").onclick = (e) => {
     videoEl.muted = !videoEl.muted;
-    e.target.textContent = videoEl.muted ? "🔇" : "🔊";
+    e.target.innerHTML = videoEl.muted ? SF.mute(14) : SF.volume(14);
   };
   container.querySelector("#vp-pip").onclick = async () => {
     if (mode === "file" && document.pictureInPictureEnabled) {

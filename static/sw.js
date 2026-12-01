@@ -1,4 +1,4 @@
-const CACHE_NAME = "connect-os-v1.1.0";
+const CACHE_NAME = "connect-os-v1.3.0";
 const APP_SHELL_URLS = [
   "/",
   "/manifest.webmanifest",
@@ -9,6 +9,7 @@ const APP_SHELL_URLS = [
   "/static/css/desktop.css",
   "/static/css/apps.css",
   "/static/js/main.js",
+  "/static/js/sf-icons.js",
   "/static/js/storage.js",
   "/static/js/api.js",
   "/static/js/audio-fx.js",

@@ -6,6 +6,7 @@ import { osState, pushNotification } from "../state.js";
 import { launchApp } from "./registry.js";
 import { updatePreference } from "../desktop.js";
 import { openSpotlight } from "../spotlight.js";
+import { SF } from "../sf-icons.js";
 
 export function mountAIAssistant(container, winObj, launchArgs = {}) {
   let chats = [];
@@ -21,7 +22,7 @@ export function mountAIAssistant(container, winObj, launchArgs = {}) {
       </aside>
       <div class="app-main">
         <div class="app-toolbar">
-          <div class="fw-bold small">✨ Connect AI &mdash; OS Navigator &amp; Assistant</div>
+          <div class="fw-bold small d-flex align-items-center gap-2"><span style="color:var(--accent)">${SF.sparkles(15)}</span> Connect AI &mdash; Assistant</div>
           <div class="d-flex gap-1 flex-wrap">
             <button class="cos-btn-ghost" data-quick="Open Terminal">Open Terminal</button>
             <button class="cos-btn-ghost" data-quick="Show my workspace stats">Workspace Stats</button>
@@ -108,7 +109,7 @@ export function mountAIAssistant(container, winObj, launchArgs = {}) {
     if (messages.length === 0) {
       msgEl.innerHTML = `
         <div class="text-center my-auto p-4">
-          <div style="font-size:2.4rem">✨</div>
+          <div class="d-inline-flex align-items-center justify-content-center rounded-circle text-white mb-2" style="width:54px;height:54px;background:linear-gradient(135deg,#34d399,#059669)">${SF.sparkles(26)}</div>
           <h5 class="fw-bold mt-2">Hello, ${osState.user?.display_name || "Explorer"}!</h5>
           <p class="small text-secondary mb-3">I can answer questions, summarize text, compute math, and control CONNECT OS apps &amp; settings.</p>
           <div class="d-flex flex-wrap justify-content-center gap-2">

@@ -1,10 +1,11 @@
 /**
- * CONNECT OS — Finder-Inspired File Manager
+ * CONNECT OS — Finder (Authentic macOS File Manager UI)
  */
 import { apiRequest, getToken } from "../api.js";
 import { osState, emit, pushNotification } from "../state.js";
 import { setWindowTitle } from "../window-manager.js";
 import { launchApp } from "./registry.js";
+import { SF } from "../sf-icons.js";
 
 export function mountFileManager(container, winObj, launchArgs = {}) {
   let currentFolderId = launchArgs.folderId || "root";
@@ -22,35 +23,38 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
     <div class="app-split">
       <aside class="app-sidebar">
         <div class="app-sidebar-title">Favorites</div>
-        <button class="app-nav-btn active" data-loc="root">🏠 Home</button>
-        <button class="app-nav-btn" data-sys="desktop">🖥️ Desktop</button>
-        <button class="app-nav-btn" data-sys="documents">📄 Documents</button>
-        <button class="app-nav-btn" data-sys="downloads">⬇️ Downloads</button>
-        <button class="app-nav-btn" data-sys="pictures">🖼️ Pictures</button>
-        <button class="app-nav-btn" data-sys="music">🎵 Music</button>
-        <button class="app-nav-btn" data-sys="videos">🎬 Videos</button>
+        <button class="app-nav-btn active" data-loc="root">${SF.home(15)} <span>Home</span></button>
+        <button class="app-nav-btn" data-sys="desktop">${SF.desktop(15)} <span>Desktop</span></button>
+        <button class="app-nav-btn" data-sys="documents">${SF.doc(15)} <span>Documents</span></button>
+        <button class="app-nav-btn" data-sys="downloads">${SF.download(15)} <span>Downloads</span></button>
+        <button class="app-nav-btn" data-sys="pictures">${SF.photo(15)} <span>Pictures</span></button>
+        <button class="app-nav-btn" data-sys="music">${SF.music(15)} <span>Music</span></button>
+        <button class="app-nav-btn" data-sys="videos">${SF.video(15)} <span>Videos</span></button>
         <div class="app-sidebar-title">Collections</div>
-        <button class="app-nav-btn" data-mode="starred">⭐ Starred</button>
-        <button class="app-nav-btn" data-mode="trash">🗑️ Trash</button>
+        <button class="app-nav-btn" data-mode="starred">${SF.star(15)} <span>Starred</span></button>
+        <button class="app-nav-btn" data-mode="trash">${SF.trash(15)} <span>Trash</span></button>
       </aside>
       <div class="app-main">
         <div class="app-toolbar">
           <div class="d-flex align-items-center gap-1">
-            <button class="cos-btn-ghost" id="fm-back-btn" title="Back">&larr;</button>
-            <button class="cos-btn-ghost" id="fm-fwd-btn" title="Forward">&rarr;</button>
+            <button class="cos-btn-ghost px-2" id="fm-back-btn" title="Back">${SF.back(14)}</button>
+            <button class="cos-btn-ghost px-2" id="fm-fwd-btn" title="Forward">${SF.forward(14)}</button>
             <span class="ms-2 fw-semibold small" id="fm-path-label">Home</span>
           </div>
           <div class="d-flex align-items-center gap-2 flex-wrap">
-            <input type="search" id="fm-search" class="form-control form-control-sm cos-input" style="width:155px;padding:4px 8px" placeholder="Search files..." />
-            <select id="fm-sort" class="form-select form-select-sm cos-input" style="width:115px;padding:4px 8px">
-              <option value="name">Sort: Name</option>
-              <option value="size">Sort: Size</option>
-              <option value="updated_at">Sort: Date</option>
+            <div class="mac-segmented">
+              <button type="button" class="mac-seg-btn active" id="fm-seg-grid" title="Icon View">${SF.grid(13)}</button>
+              <button type="button" class="mac-seg-btn" id="fm-seg-list" title="List View">${SF.list(13)}</button>
+            </div>
+            <input type="search" id="fm-search" class="form-control form-control-sm cos-input" style="width:145px;padding:3px 10px" placeholder="Search" />
+            <select id="fm-sort" class="form-select form-select-sm cos-input" style="width:108px;padding:3px 8px">
+              <option value="name">Name</option>
+              <option value="size">Size</option>
+              <option value="updated_at">Date</option>
             </select>
-            <button class="cos-btn-ghost" id="fm-view-toggle">List</button>
-            <button class="cos-btn-ghost" id="fm-new-folder">+ Folder</button>
-            <label class="cos-btn-primary m-0" style="padding:4px 10px;font-size:0.78rem;cursor:pointer">
-              Upload
+            <button class="cos-btn-ghost" id="fm-new-folder">${SF.plus(13)} Folder</button>
+            <label class="cos-btn-primary m-0 d-inline-flex align-items-center gap-1" style="padding:4px 10px;font-size:0.78rem;cursor:pointer">
+              ${SF.upload(13)} <span>Upload</span>
               <input type="file" id="fm-upload-input" class="d-none" multiple />
             </label>
           </div>
@@ -58,7 +62,7 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
         <div class="d-flex flex-1 min-h-0" style="flex:1;min-height:0">
           <div class="app-body-scroll" id="fm-listing"></div>
           <div class="fm-preview-pane" id="fm-preview">
-            <div class="text-secondary small text-center mt-4">Select a file or folder to inspect &amp; preview.</div>
+            <div class="text-secondary small text-center mt-4 px-2">Select an item to preview details.</div>
           </div>
         </div>
       </div>
@@ -83,11 +87,11 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
     if (filterMode === "trash") {
       url += "&trashed=true";
       pathLabel.textContent = "Trash";
-      setWindowTitle(winObj.id, "File Manager — Trash");
+      setWindowTitle(winObj.id, "Finder — Trash");
     } else if (filterMode === "starred") {
       url += "&starred=true";
       pathLabel.textContent = "Starred";
-      setWindowTitle(winObj.id, "File Manager — Starred");
+      setWindowTitle(winObj.id, "Finder — Starred");
     } else if (filterMode === "search" && searchQuery) {
       url += `&q=${encodeURIComponent(searchQuery)}`;
       pathLabel.textContent = `Search: "${searchQuery}"`;
@@ -96,7 +100,7 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
       const folderObj = osState.filesCache.find((f) => f.id === currentFolderId);
       const title = currentFolderId === "root" ? "Home" : folderObj?.name || "Folder";
       pathLabel.textContent = title;
-      setWindowTitle(winObj.id, `File Manager — ${title}`);
+      setWindowTitle(winObj.id, `Finder — ${title}`);
     }
 
     try {
@@ -115,19 +119,21 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
   }
 
-  function fileIcon(f) {
-    if (f.type === "folder") return "📁";
-    if (f.mime_type?.startsWith("image/")) return "🖼️";
-    if (f.mime_type?.startsWith("audio/")) return "🎵";
-    if (f.mime_type?.startsWith("video/")) return "🎬";
-    if (f.name.endsWith(".py") || f.name.endsWith(".js") || f.name.endsWith(".json")) return "💻";
-    if (f.name.endsWith(".md") || f.name.endsWith(".txt")) return "📝";
-    return "📄";
+  function fileGraphic(f, size = 50) {
+    if (f.type === "folder") return SF.macFolder(size + 6);
+    if (f.mime_type?.startsWith("image/")) return SF.macFile(size - 4, "IMG", "#ec4899");
+    if (f.mime_type?.startsWith("audio/")) return SF.macFile(size - 4, "AUD", "#f43f5e");
+    if (f.mime_type?.startsWith("video/")) return SF.macFile(size - 4, "VID", "#6366f1");
+    if (f.name.endsWith(".py")) return SF.macFile(size - 4, "PY", "#2563eb");
+    if (f.name.endsWith(".js")) return SF.macFile(size - 4, "JS", "#eab308");
+    if (f.name.endsWith(".md")) return SF.macFile(size - 4, "MD", "#0ea5e9");
+    if (f.name.endsWith(".txt")) return SF.macFile(size - 4, "TXT", "#64748b");
+    return SF.macFile(size - 4, "FILE", "#475569");
   }
 
   function renderItems() {
     if (items.length === 0) {
-      listingEl.innerHTML = `<div class="text-center text-secondary py-5 small">This folder is empty. Drag or upload files, or create a new folder.</div>`;
+      listingEl.innerHTML = `<div class="text-center text-secondary py-5 small">This folder is empty.</div>`;
       return;
     }
 
@@ -136,7 +142,7 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
         .map(
           (f) => `
         <div class="fm-item-card ${selectedId === f.id ? "selected" : ""}" data-fid="${f.id}">
-          <div style="font-size:2.1rem;line-height:1">${fileIcon(f)}</div>
+          <div class="d-flex justify-content-center">${fileGraphic(f, 52)}</div>
           <div class="fm-item-name">${f.name}</div>
           <div class="text-secondary" style="font-size:0.68rem">${f.type === "folder" ? "Folder" : formatSize(f.size)}</div>
         </div>`
@@ -145,13 +151,13 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
     } else {
       listingEl.innerHTML = `
         <table class="table table-sm table-borderless align-middle small" style="color:var(--text-primary)">
-          <thead><tr class="text-secondary"><th>Name</th><th>Type</th><th>Size</th><th>Modified</th></tr></thead>
+          <thead><tr class="text-secondary"><th>Name</th><th>Kind</th><th>Size</th><th>Date Modified</th></tr></thead>
           <tbody>
             ${items
               .map(
                 (f) => `
               <tr class="fm-row ${selectedId === f.id ? "table-active" : ""}" data-fid="${f.id}" style="cursor:pointer">
-                <td>${fileIcon(f)} <span class="ms-1">${f.name}</span></td>
+                <td class="d-flex align-items-center gap-2">${fileGraphic(f, 20)} <span>${f.name}</span></td>
                 <td class="text-secondary">${f.type === "folder" ? "Folder" : f.mime_type}</td>
                 <td class="text-secondary">${f.type === "folder" ? "--" : formatSize(f.size)}</td>
                 <td class="text-secondary">${f.updated_at ? new Date(f.updated_at).toLocaleDateString() : ""}</td>
@@ -184,15 +190,10 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
       loadView();
       return;
     }
-    if (f.mime_type?.startsWith("image/")) {
-      launchApp("image-gallery", { fileId: f.id });
-    } else if (f.mime_type?.startsWith("audio/")) {
-      launchApp("music-player", { fileId: f.id });
-    } else if (f.mime_type?.startsWith("video/")) {
-      launchApp("video-player", { fileId: f.id });
-    } else {
-      launchApp("text-editor", { fileId: f.id });
-    }
+    if (f.mime_type?.startsWith("image/")) launchApp("image-gallery", { fileId: f.id });
+    else if (f.mime_type?.startsWith("audio/")) launchApp("music-player", { fileId: f.id });
+    else if (f.mime_type?.startsWith("video/")) launchApp("video-player", { fileId: f.id });
+    else launchApp("text-editor", { fileId: f.id });
   }
 
   async function showPreview(fid) {
@@ -210,18 +211,18 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
 
     let previewBody = "";
     if (full.type === "folder") {
-      previewBody = `<div class="text-center py-3" style="font-size:3rem">📁</div>`;
+      previewBody = `<div class="text-center py-3">${SF.macFolder(68)}</div>`;
     } else if (full.mime_type?.startsWith("image/")) {
       const src =
         full.mime_type === "image/svg+xml" && !full.is_base64
           ? `data:image/svg+xml;utf8,${encodeURIComponent(full.content || "")}`
           : `data:${full.mime_type};base64,${full.content || ""}`;
-      previewBody = `<img src="${src}" alt="${full.name}" class="img-fluid rounded mb-2" style="max-height:170px;object-fit:contain" />`;
+      previewBody = `<img src="${src}" alt="${full.name}" class="img-fluid rounded mb-2" style="max-height:150px;object-fit:contain" />`;
     } else if (!full.is_base64 && full.content !== undefined) {
       const snippet = (full.content || "").slice(0, 600).replace(/</g, "&lt;");
-      previewBody = `<pre class="p-2 rounded small mb-2" style="background:var(--surface-input);max-height:160px;overflow:auto;font-size:0.72rem">${snippet || "(empty file)"}</pre>`;
+      previewBody = `<pre class="p-2 rounded small mb-2" style="background:var(--surface-input);max-height:150px;overflow:auto;font-size:0.72rem">${snippet || "(empty file)"}</pre>`;
     } else {
-      previewBody = `<div class="text-center py-3" style="font-size:2.8rem">${fileIcon(full)}</div>`;
+      previewBody = `<div class="text-center py-3">${fileGraphic(full, 60)}</div>`;
     }
 
     const isTrash = full.is_trashed;
@@ -232,18 +233,14 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
         ${full.type === "folder" ? "Folder" : `${full.mime_type} &bull; ${formatSize(full.size)}`}
       </div>
       <div class="d-grid gap-2">
-        <button class="cos-btn-primary btn-sm" id="fm-act-open">${full.type === "folder" ? "Open Folder" : "Open in App"}</button>
-        ${
-          full.type === "file"
-            ? `<button class="cos-btn-ghost" id="fm-act-dl">Download</button>`
-            : ""
-        }
-        <button class="cos-btn-ghost" id="fm-act-star">${full.is_starred ? "Unstar" : "Add to Starred"}</button>
+        <button class="cos-btn-primary btn-sm" id="fm-act-open">${full.type === "folder" ? "Open Folder" : "Open"}</button>
+        ${full.type === "file" ? `<button class="cos-btn-ghost" id="fm-act-dl">Download</button>` : ""}
+        <button class="cos-btn-ghost" id="fm-act-star">${full.is_starred ? "Remove Star" : "Add Star"}</button>
         <button class="cos-btn-ghost" id="fm-act-rename">Rename</button>
         ${
           isTrash
-            ? `<button class="cos-btn-ghost text-success" id="fm-act-restore">Restore</button>
-               <button class="cos-btn-ghost text-danger" id="fm-act-perm-del">Delete Forever</button>`
+            ? `<button class="cos-btn-ghost text-success" id="fm-act-restore">Put Back</button>
+               <button class="cos-btn-ghost text-danger" id="fm-act-perm-del">Delete Immediately</button>`
             : `<button class="cos-btn-ghost text-danger" id="fm-act-trash">Move to Trash</button>`
         }
       </div>
@@ -305,7 +302,6 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
     });
   }
 
-  // Sidebar navigation
   container.querySelectorAll(".app-nav-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       container.querySelectorAll(".app-nav-btn").forEach((b) => b.classList.remove("active"));
@@ -340,9 +336,16 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
       loadView();
     }
   };
-  container.querySelector("#fm-view-toggle").onclick = (e) => {
-    viewMode = viewMode === "grid" ? "list" : "grid";
-    e.target.textContent = viewMode === "grid" ? "List" : "Grid";
+  container.querySelector("#fm-seg-grid").onclick = () => {
+    viewMode = "grid";
+    container.querySelector("#fm-seg-grid").classList.add("active");
+    container.querySelector("#fm-seg-list").classList.remove("active");
+    renderItems();
+  };
+  container.querySelector("#fm-seg-list").onclick = () => {
+    viewMode = "list";
+    container.querySelector("#fm-seg-list").classList.add("active");
+    container.querySelector("#fm-seg-grid").classList.remove("active");
     renderItems();
   };
   container.querySelector("#fm-sort").onchange = (e) => {
@@ -355,7 +358,7 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
     loadView();
   };
   container.querySelector("#fm-new-folder").onclick = async () => {
-    const name = window.prompt("New folder name:", "Untitled Folder");
+    const name = window.prompt("New folder name:", "untitled folder");
     if (!name || !name.trim()) return;
     try {
       await apiRequest("/api/files/folder", {
@@ -365,7 +368,7 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
       await refreshAllCache();
       loadView();
     } catch (err) {
-      pushNotification({ title: "Create Folder", body: err.message, app: "File Manager" });
+      pushNotification({ title: "Create Folder", body: err.message, app: "Finder" });
     }
   };
   container.querySelector("#fm-upload-input").onchange = async (e) => {
@@ -376,9 +379,9 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
       fd.append("parent_id", currentFolderId);
       try {
         await apiRequest("/api/files/file", { method: "POST", body: fd });
-        pushNotification({ title: "Upload Complete", body: `Uploaded ${file.name}`, app: "File Manager" });
+        pushNotification({ title: "Upload Complete", body: `Uploaded ${file.name}`, app: "Finder" });
       } catch (err) {
-        pushNotification({ title: "Upload Failed", body: err.message, app: "File Manager" });
+        pushNotification({ title: "Upload Failed", body: err.message, app: "Finder" });
       }
     }
     e.target.value = "";

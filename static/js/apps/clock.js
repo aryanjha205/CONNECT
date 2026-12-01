@@ -4,6 +4,7 @@
 import { apiRequest } from "../api.js";
 import { osState, pushNotification } from "../state.js";
 import { audioFX } from "../audio-fx.js";
+import { SF } from "../sf-icons.js";
 
 const CITIES = [
   { name: "Local Time", tz: Intl.DateTimeFormat().resolvedOptions().timeZone },
@@ -25,11 +26,13 @@ export function mountClock(container) {
 
   container.innerHTML = `
     <div class="app-shell">
-      <div class="app-toolbar justify-content-center gap-2">
-        <button class="cos-btn-ghost active" data-ctab="world">🌍 World Clock</button>
-        <button class="cos-btn-ghost" data-ctab="alarms">⏰ Alarms</button>
-        <button class="cos-btn-ghost" data-ctab="stopwatch">⏱️ Stopwatch</button>
-        <button class="cos-btn-ghost" data-ctab="timer">⏳ Timer</button>
+      <div class="app-toolbar justify-content-center">
+        <div class="mac-segmented">
+          <button class="mac-seg-btn active" data-ctab="world">${SF.globe(13)} World Clock</button>
+          <button class="mac-seg-btn" data-ctab="alarms">${SF.alarm(13)} Alarms</button>
+          <button class="mac-seg-btn" data-ctab="stopwatch">${SF.stopwatch(13)} Stopwatch</button>
+          <button class="mac-seg-btn" data-ctab="timer">${SF.timer(13)} Timer</button>
+        </div>
       </div>
       <div class="app-body-scroll" id="clk-body"></div>
     </div>

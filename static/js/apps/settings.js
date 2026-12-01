@@ -6,6 +6,7 @@ import { idbClearAll } from "../storage.js";
 import { osState, pushNotification } from "../state.js";
 import { WALLPAPERS, updatePreference, showShortcutsModal } from "../desktop.js";
 import { audioFX } from "../audio-fx.js";
+import { SF } from "../sf-icons.js";
 
 const ACCENTS = ["#0A84FF", "#8B5CF6", "#EC4899", "#F59E0B", "#10B981", "#06B6D4", "#EF4444"];
 
@@ -16,13 +17,13 @@ export function mountSettings(container, _winObj, launchArgs = {}) {
     <div class="app-split">
       <aside class="app-sidebar">
         <div class="app-sidebar-title">System Settings</div>
-        <button class="app-nav-btn ${activeTab === "profile" ? "active" : ""}" data-stab="profile">👤 Profile &amp; Security</button>
-        <button class="app-nav-btn ${activeTab === "appearance" ? "active" : ""}" data-stab="appearance">🎨 Appearance</button>
-        <button class="app-nav-btn ${activeTab === "wallpaper" ? "active" : ""}" data-stab="wallpaper">🖼️ Wallpaper</button>
-        <button class="app-nav-btn ${activeTab === "dock" ? "active" : ""}" data-stab="dock">🚀 Dock &amp; Desktop</button>
-        <button class="app-nav-btn ${activeTab === "display" ? "active" : ""}" data-stab="display">🔊 Sound &amp; Display</button>
-        <button class="app-nav-btn ${activeTab === "offline" ? "active" : ""}" data-stab="offline">☁️ Sync &amp; Offline PWA</button>
-        <button class="app-nav-btn ${activeTab === "about" ? "active" : ""}" data-stab="about">ℹ️ About CONNECT OS</button>
+        <button class="app-nav-btn ${activeTab === "profile" ? "active" : ""}" data-stab="profile">${SF.user(15)} <span>CONNECT ID</span></button>
+        <button class="app-nav-btn ${activeTab === "appearance" ? "active" : ""}" data-stab="appearance">${SF.sun(15)} <span>Appearance</span></button>
+        <button class="app-nav-btn ${activeTab === "wallpaper" ? "active" : ""}" data-stab="wallpaper">${SF.photo(15)} <span>Wallpaper</span></button>
+        <button class="app-nav-btn ${activeTab === "dock" ? "active" : ""}" data-stab="dock">${SF.layers(15)} <span>Desktop &amp; Dock</span></button>
+        <button class="app-nav-btn ${activeTab === "display" ? "active" : ""}" data-stab="display">${SF.volume(15)} <span>Sound &amp; Display</span></button>
+        <button class="app-nav-btn ${activeTab === "offline" ? "active" : ""}" data-stab="offline">${SF.cloud(15)} <span>Sync &amp; Offline</span></button>
+        <button class="app-nav-btn ${activeTab === "about" ? "active" : ""}" data-stab="about">${SF.info(15)} <span>About</span></button>
       </aside>
       <div class="app-main">
         <div class="app-body-scroll" id="set-body"></div>
@@ -89,8 +90,8 @@ export function mountSettings(container, _winObj, launchArgs = {}) {
         <div class="settings-group">
           <div class="fw-semibold small mb-2">Theme Mode</div>
           <div class="d-flex gap-2">
-            <button class="cos-btn-ghost ${p.theme === "dark" ? "active" : ""}" id="set-theme-dark">🌙 Dark Mode</button>
-            <button class="cos-btn-ghost ${p.theme === "light" ? "active" : ""}" id="set-theme-light">☀️ Light Mode</button>
+            <button class="cos-btn-ghost d-inline-flex align-items-center gap-1 ${p.theme === "dark" ? "active" : ""}" id="set-theme-dark">${SF.moon(14)} Dark</button>
+            <button class="cos-btn-ghost d-inline-flex align-items-center gap-1 ${p.theme === "light" ? "active" : ""}" id="set-theme-light">${SF.sun(14)} Light</button>
           </div>
         </div>
         <div class="settings-group">
