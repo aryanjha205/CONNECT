@@ -1,4 +1,4 @@
-const CACHE_NAME = "connect-os-v1.0.0";
+const CACHE_NAME = "connect-os-v1.1.0";
 const APP_SHELL_URLS = [
   "/",
   "/manifest.webmanifest",

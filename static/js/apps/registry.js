@@ -1,5 +1,5 @@
 /**
- * CONNECT OS — Application Registry & Launcher
+ * CONNECT OS — Application Registry, Rich macOS Squircle Icons & Launchpad Launcher
  */
 import { openWindow } from "../window-manager.js";
 import { mountFileManager } from "./file-manager.js";
@@ -18,17 +18,51 @@ import { mountAppStore } from "./app-store.js";
 import { mountSettings } from "./settings.js";
 import { mountTaskManager } from "./task-manager.js";
 import { mountMiniApp } from "./mini-apps.js";
+import { toggleLaunchpad } from "../desktop.js";
 
-const svg = (inner) => `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+const ICON_FINDER = `<svg viewBox="0 0 64 64"><defs><linearGradient id="fL" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#5ac8fa"/><stop offset="100%" stop-color="#007aff"/></linearGradient><linearGradient id="fR" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f8fafc"/><stop offset="100%" stop-color="#dbeafe"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#fR)"/><path d="M0 15A15 15 0 0115 0h19c-4 14-5 24-3 34h7l-4 30H15A15 15 0 010 49z" fill="url(#fL)"/><rect x="19" y="20" width="4" height="8" rx="2" fill="#1e293b"/><rect x="41" y="20" width="4" height="8" rx="2" fill="#1e293b"/><path d="M18 43c6 6 22 6 28 0" fill="none" stroke="#1e293b" stroke-width="3.2" stroke-linecap="round"/></svg>`;
+
+const ICON_LAUNCHPAD = `<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#f1f5f9"/><rect x="11" y="11" width="12" height="12" rx="3.5" fill="#ef4444"/><rect x="26" y="11" width="12" height="12" rx="3.5" fill="#f59e0b"/><rect x="41" y="11" width="12" height="12" rx="3.5" fill="#10b981"/><rect x="11" y="26" width="12" height="12" rx="3.5" fill="#06b6d4"/><rect x="26" y="26" width="12" height="12" rx="3.5" fill="#3b82f6"/><rect x="41" y="26" width="12" height="12" rx="3.5" fill="#8b5cf6"/><rect x="11" y="41" width="12" height="12" rx="3.5" fill="#ec4899"/><rect x="26" y="41" width="12" height="12" rx="3.5" fill="#f97316"/><rect x="41" y="41" width="12" height="12" rx="3.5" fill="#64748b"/></svg>`;
+
+const ICON_STORE = `<svg viewBox="0 0 64 64"><defs><linearGradient id="stG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#1d4ed8"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#stG)"/><path d="M32 15L19 44M32 15l13 29M17 37h30" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`;
+
+const ICON_AI = `<svg viewBox="0 0 64 64"><defs><linearGradient id="aiG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4ade80"/><stop offset="100%" stop-color="#16a34a"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#aiG)"/><path d="M32 14c-11 0-19 7-19 16 0 4.5 2.1 8.5 5.6 11.4L16 50l9.2-3.5c2.1.6 4.4 1 6.8 1 11 0 19-7.2 19-17.5S43 14 32 14z" fill="#fff"/><path d="M32 21l1.8 4.4L38 27.2l-4.2 1.8L32 33.4l-1.8-4.4L26 27.2l4.2-1.8z" fill="#16a34a"/></svg>`;
+
+const ICON_MUSIC = `<svg viewBox="0 0 64 64"><defs><linearGradient id="muG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fb7185"/><stop offset="100%" stop-color="#e11d48"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#muG)"/><path d="M25 43V20l21-4v22" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20.5" cy="44" r="5.5" fill="#fff"/><circle cx="41.5" cy="40" r="5.5" fill="#fff"/></svg>`;
+
+const ICON_TEXTEDIT = `<svg viewBox="0 0 64 64"><defs><linearGradient id="teG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#e2e8f0"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#teG)"/><path d="M16 20h32M16 29h32M16 38h22" stroke="#64748b" stroke-width="3.2" stroke-linecap="round"/><path d="M44 16l6 6-18 18-8 2 2-8z" fill="#3b82f6"/></svg>`;
+
+const ICON_BROWSER = `<svg viewBox="0 0 64 64"><defs><linearGradient id="wbG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#60a5fa"/><stop offset="100%" stop-color="#2563eb"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="#f8fafc"/><circle cx="32" cy="32" r="23" fill="url(#wbG)"/><polygon points="44,20 35,35 20,44 29,29" fill="#fff"/><polygon points="44,20 35,35 29,29" fill="#ef4444"/></svg>`;
+
+const ICON_PHOTOS = `<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#ffffff"/><ellipse cx="32" cy="18" rx="5.5" ry="10" fill="#fb923c" opacity="0.9"/><ellipse cx="42" cy="22" rx="5.5" ry="10" transform="rotate(45 42 22)" fill="#facc15" opacity="0.9"/><ellipse cx="46" cy="32" rx="5.5" ry="10" transform="rotate(90 46 32)" fill="#4ade80" opacity="0.9"/><ellipse cx="42" cy="42" rx="5.5" ry="10" transform="rotate(135 42 42)" fill="#2dd4bf" opacity="0.9"/><ellipse cx="32" cy="46" rx="5.5" ry="10" fill="#38bdf8" opacity="0.9"/><ellipse cx="22" cy="42" rx="5.5" ry="10" transform="rotate(45 22 42)" fill="#818cf8" opacity="0.9"/><ellipse cx="18" cy="32" rx="5.5" ry="10" transform="rotate(90 18 32)" fill="#c084fc" opacity="0.9"/><ellipse cx="22" cy="22" rx="5.5" ry="10" transform="rotate(135 22 22)" fill="#f43f5e" opacity="0.9"/></svg>`;
+
+const ICON_VIDEO = `<svg viewBox="0 0 64 64"><defs><linearGradient id="vdG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6366f1"/><stop offset="100%" stop-color="#312e81"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#vdG)"/><polygon points="25,20 47,32 25,44" fill="#fff"/></svg>`;
+
+const ICON_CALENDAR = `<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#ffffff"/><path d="M0 15A15 15 0 0115 0h34a15 15 0 0115 15v6H0z" fill="#ef4444"/><text x="32" y="15" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" font-family="sans-serif">DEC</text><text x="32" y="49" text-anchor="middle" font-size="28" font-weight="700" fill="#0f172a" font-family="sans-serif">1</text></svg>`;
+
+const ICON_CLOCK = `<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#1e293b"/><circle cx="32" cy="32" r="22" fill="#f8fafc"/><path d="M32 18v14l9 6" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round" fill="none"/><circle cx="32" cy="32" r="2.5" fill="#ef4444"/></svg>`;
+
+const ICON_CALC = `<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#334155"/><rect x="12" y="10" width="40" height="12" rx="3" fill="#0f172a"/><circle cx="18" cy="30" r="4" fill="#94a3b8"/><circle cx="30" cy="30" r="4" fill="#94a3b8"/><circle cx="44" cy="30" r="4" fill="#f97316"/><circle cx="18" cy="41" r="4" fill="#94a3b8"/><circle cx="30" cy="41" r="4" fill="#94a3b8"/><circle cx="44" cy="41" r="4" fill="#f97316"/><circle cx="18" cy="52" r="4" fill="#94a3b8"/><circle cx="30" cy="52" r="4" fill="#94a3b8"/><rect x="40" y="48" width="8" height="8" rx="4" fill="#f97316"/></svg>`;
+
+const ICON_NOTES = `<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#fffbeb"/><path d="M0 15A15 15 0 0115 0h34a15 15 0 0115 15v6H0z" fill="#fbbf24"/><path d="M12 31h40M12 41h40M12 51h28" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+
+const ICON_TERMINAL = `<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#e2e8f0"/><rect x="4" y="4" width="56" height="56" rx="12" fill="#0f172a"/><path d="M16 23l10 8-10 8M30 39h14" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`;
+
+const ICON_SETTINGS = `<svg viewBox="0 0 64 64"><defs><linearGradient id="sgG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#64748b"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#sgG)"/><circle cx="32" cy="32" r="18" fill="none" stroke="#1e293b" stroke-width="6" stroke-dasharray="6 4"/><circle cx="32" cy="32" r="9" fill="none" stroke="#1e293b" stroke-width="4"/><circle cx="32" cy="32" r="3.5" fill="#1e293b"/></svg>`;
+
+const ICON_TASKMGR = `<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#0f172a"/><polyline points="10,36 21,36 27,18 35,46 42,28 47,36 54,36" fill="none" stroke="#34d399" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+const svgSimple = (bg, inner) =>
+  `<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="${bg}"/>${inner}</svg>`;
 
 export const CORE_APPS = [
   {
     id: "file-manager",
-    name: "File Manager",
+    name: "Finder",
     tagline: "Browse cloud files & folders",
-    keywords: "finder files folders upload download",
-    color: "linear-gradient(135deg,#38bdf8,#2563eb)",
-    iconSvg: svg('<path d="M3 7a2 2 0 012-2h5l2 2h7a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/>'),
+    keywords: "finder files folders upload download file manager",
+    color: "transparent",
+    iconSvg: ICON_FINDER,
     defaultWidth: 880,
     defaultHeight: 540,
     allowMultiple: true,
@@ -36,25 +70,35 @@ export const CORE_APPS = [
     mount: mountFileManager,
   },
   {
-    id: "web-browser",
-    name: "Connect Surf",
-    tagline: "Tabbed web browser & reader",
-    keywords: "safari internet web browser url",
-    color: "linear-gradient(135deg,#0ea5e9,#6366f1)",
-    iconSvg: svg('<circle cx="12" cy="12" r="9"/><polygon points="15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5 15.5 8.5" fill="#fff"/>'),
-    defaultWidth: 940,
-    defaultHeight: 580,
-    allowMultiple: true,
+    id: "launchpad",
+    name: "Launchpad",
+    tagline: "View all applications",
+    keywords: "launchpad apps grid launcher",
+    color: "transparent",
+    iconSvg: ICON_LAUNCHPAD,
     dock: true,
-    mount: mountWebBrowser,
+    isLauncherOnly: true,
+  },
+  {
+    id: "app-store",
+    name: "App Store",
+    tagline: "Discover & install apps",
+    keywords: "store apps install download",
+    color: "transparent",
+    iconSvg: ICON_STORE,
+    defaultWidth: 840,
+    defaultHeight: 540,
+    allowMultiple: false,
+    dock: true,
+    mount: mountAppStore,
   },
   {
     id: "ai-assistant",
     name: "Connect AI",
     tagline: "Smart OS assistant & summarizer",
     keywords: "ai assistant chat gpt gemini help",
-    color: "linear-gradient(135deg,#7c3aed,#ec4899)",
-    iconSvg: svg('<path d="M12 3l2.2 5.3L19.5 10.5l-5.3 2.2L12 18l-2.2-5.3L4.5 10.5l5.3-2.2z"/><circle cx="19" cy="18" r="1.5" fill="#fff"/>'),
+    color: "transparent",
+    iconSvg: ICON_AI,
     defaultWidth: 780,
     defaultHeight: 540,
     allowMultiple: false,
@@ -62,38 +106,12 @@ export const CORE_APPS = [
     mount: mountAIAssistant,
   },
   {
-    id: "notes",
-    name: "Notes",
-    tagline: "Rich cloud-synced notes",
-    keywords: "notes memo checklist writing",
-    color: "linear-gradient(135deg,#fbbf24,#f59e0b)",
-    iconSvg: svg('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>'),
-    defaultWidth: 820,
-    defaultHeight: 520,
-    allowMultiple: false,
-    dock: true,
-    mount: mountNotes,
-  },
-  {
-    id: "text-editor",
-    name: "Text Editor",
-    tagline: "Code & markdown editor",
-    keywords: "textedit code editor python json markdown",
-    color: "linear-gradient(135deg,#64748b,#334155)",
-    iconSvg: svg('<path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><polyline points="14 3 14 9 20 9"/><path d="M9 14h6M9 17h4"/>'),
-    defaultWidth: 820,
-    defaultHeight: 540,
-    allowMultiple: true,
-    dock: true,
-    mount: mountTextEditor,
-  },
-  {
     id: "music-player",
-    name: "Music Player",
+    name: "Music",
     tagline: "Audio & Web Audio visualizer",
     keywords: "music audio player songs",
-    color: "linear-gradient(135deg,#f43f5e,#e11d48)",
-    iconSvg: svg('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'),
+    color: "transparent",
+    iconSvg: ICON_MUSIC,
     defaultWidth: 740,
     defaultHeight: 500,
     allowMultiple: false,
@@ -101,25 +119,38 @@ export const CORE_APPS = [
     mount: mountMusicPlayer,
   },
   {
-    id: "video-player",
-    name: "Video Player",
-    tagline: "Media & cinema playback",
-    keywords: "video movie cinema mp4 player",
-    color: "linear-gradient(135deg,#6366f1,#4338ca)",
-    iconSvg: svg('<rect x="3" y="5" width="18" height="14" rx="2"/><polygon points="10 9 16 12 10 15 10 9" fill="#fff"/>'),
-    defaultWidth: 800,
-    defaultHeight: 520,
-    allowMultiple: false,
+    id: "text-editor",
+    name: "TextEdit",
+    tagline: "Code & markdown editor",
+    keywords: "textedit code editor python json markdown",
+    color: "transparent",
+    iconSvg: ICON_TEXTEDIT,
+    defaultWidth: 820,
+    defaultHeight: 540,
+    allowMultiple: true,
     dock: true,
-    mount: mountVideoPlayer,
+    mount: mountTextEditor,
+  },
+  {
+    id: "web-browser",
+    name: "Connect Surf",
+    tagline: "Tabbed web browser & reader",
+    keywords: "safari internet web browser url",
+    color: "transparent",
+    iconSvg: ICON_BROWSER,
+    defaultWidth: 940,
+    defaultHeight: 580,
+    allowMultiple: true,
+    dock: true,
+    mount: mountWebBrowser,
   },
   {
     id: "image-gallery",
-    name: "Image Gallery",
+    name: "Photos",
     tagline: "Photos & wallpaper studio",
     keywords: "photos images gallery pictures",
-    color: "linear-gradient(135deg,#ec4899,#f97316)",
-    iconSvg: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5" fill="#fff"/><path d="M21 16l-5-5L5 20"/>'),
+    color: "transparent",
+    iconSvg: ICON_PHOTOS,
     defaultWidth: 840,
     defaultHeight: 540,
     allowMultiple: false,
@@ -127,25 +158,25 @@ export const CORE_APPS = [
     mount: mountImageGallery,
   },
   {
-    id: "calculator",
-    name: "Calculator",
-    tagline: "Standard & scientific math",
-    keywords: "calculator math compute",
-    color: "linear-gradient(135deg,#fb923c,#ea580c)",
-    iconSvg: svg('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/>'),
-    defaultWidth: 370,
+    id: "video-player",
+    name: "TV & Video",
+    tagline: "Media & cinema playback",
+    keywords: "video movie cinema mp4 player",
+    color: "transparent",
+    iconSvg: ICON_VIDEO,
+    defaultWidth: 800,
     defaultHeight: 520,
     allowMultiple: false,
-    dock: true,
-    mount: mountCalculator,
+    dock: false,
+    mount: mountVideoPlayer,
   },
   {
     id: "calendar",
     name: "Calendar",
     tagline: "Events & schedule planner",
     keywords: "calendar schedule events date",
-    color: "linear-gradient(135deg,#ef4444,#b91c1c)",
-    iconSvg: svg('<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'),
+    color: "transparent",
+    iconSvg: ICON_CALENDAR,
     defaultWidth: 840,
     defaultHeight: 540,
     allowMultiple: false,
@@ -157,21 +188,47 @@ export const CORE_APPS = [
     name: "Clock",
     tagline: "World clock, alarms & timer",
     keywords: "clock alarm timer stopwatch world",
-    color: "linear-gradient(135deg,#334155,#0f172a)",
-    iconSvg: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    color: "transparent",
+    iconSvg: ICON_CLOCK,
     defaultWidth: 680,
     defaultHeight: 480,
     allowMultiple: false,
-    dock: true,
+    dock: false,
     mount: mountClock,
+  },
+  {
+    id: "calculator",
+    name: "Calculator",
+    tagline: "Standard & scientific math",
+    keywords: "calculator math compute",
+    color: "transparent",
+    iconSvg: ICON_CALC,
+    defaultWidth: 370,
+    defaultHeight: 520,
+    allowMultiple: false,
+    dock: true,
+    mount: mountCalculator,
+  },
+  {
+    id: "notes",
+    name: "Notes",
+    tagline: "Rich cloud-synced notes",
+    keywords: "notes memo checklist writing",
+    color: "transparent",
+    iconSvg: ICON_NOTES,
+    defaultWidth: 820,
+    defaultHeight: 520,
+    allowMultiple: false,
+    dock: true,
+    mount: mountNotes,
   },
   {
     id: "terminal",
     name: "Terminal",
     tagline: "Cloud filesystem shell",
     keywords: "terminal bash shell cli console",
-    color: "linear-gradient(135deg,#1e293b,#020617)",
-    iconSvg: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 10l4 3-4 3M13 16h4"/>'),
+    color: "transparent",
+    iconSvg: ICON_TERMINAL,
     defaultWidth: 760,
     defaultHeight: 480,
     allowMultiple: true,
@@ -179,25 +236,12 @@ export const CORE_APPS = [
     mount: mountTerminal,
   },
   {
-    id: "app-store",
-    name: "App Store",
-    tagline: "Discover & install apps",
-    keywords: "store apps install download",
-    color: "linear-gradient(135deg,#2563eb,#06b6d4)",
-    iconSvg: svg('<path d="M6 19L12 5l6 14M8.5 14h7"/>'),
-    defaultWidth: 840,
-    defaultHeight: 540,
-    allowMultiple: false,
-    dock: true,
-    mount: mountAppStore,
-  },
-  {
     id: "settings",
-    name: "Settings",
+    name: "System Settings",
     tagline: "Personalize CONNECT OS",
     keywords: "settings preferences theme wallpaper account",
-    color: "linear-gradient(135deg,#64748b,#475569)",
-    iconSvg: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 01-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 01-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 012.8-2.8l.1.1a1.7 1.7 0 001.8.3h.1a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 012.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8v.1a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z"/>'),
+    color: "transparent",
+    iconSvg: ICON_SETTINGS,
     defaultWidth: 840,
     defaultHeight: 540,
     allowMultiple: false,
@@ -206,15 +250,15 @@ export const CORE_APPS = [
   },
   {
     id: "task-manager",
-    name: "Task Manager",
+    name: "Activity Monitor",
     tagline: "Activity Monitor & processes",
     keywords: "task manager activity monitor cpu memory processes",
-    color: "linear-gradient(135deg,#10b981,#047857)",
-    iconSvg: svg('<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>'),
+    color: "transparent",
+    iconSvg: ICON_TASKMGR,
     defaultWidth: 760,
     defaultHeight: 500,
     allowMultiple: false,
-    dock: true,
+    dock: false,
     mount: mountTaskManager,
   },
 ];
@@ -225,8 +269,8 @@ export const STORE_EXTRA_APPS = [
     name: "Connect Kanban",
     tagline: "Visual task boards & sprint columns",
     keywords: "kanban board tasks todo",
-    color: "linear-gradient(135deg,#6366f1,#4f46e5)",
-    iconSvg: svg('<rect x="4" y="4" width="4" height="16" rx="1"/><rect x="10" y="4" width="4" height="11" rx="1"/><rect x="16" y="4" width="4" height="14" rx="1"/>'),
+    color: "transparent",
+    iconSvg: svgSimple("#6366f1", '<rect x="13" y="14" width="10" height="36" rx="3" fill="#fff"/><rect x="27" y="14" width="10" height="24" rx="3" fill="#fff"/><rect x="41" y="14" width="10" height="30" rx="3" fill="#fff"/>'),
     defaultWidth: 780,
     defaultHeight: 500,
     allowMultiple: false,
@@ -237,8 +281,8 @@ export const STORE_EXTRA_APPS = [
     name: "Connect Sketch",
     tagline: "HTML5 canvas drawing studio",
     keywords: "draw paint sketch canvas",
-    color: "linear-gradient(135deg,#ec4899,#db2777)",
-    iconSvg: svg('<path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>'),
+    color: "transparent",
+    iconSvg: svgSimple("#ec4899", '<path d="M40 16l8 8-22 22-10 2 2-10z" fill="#fff"/>'),
     defaultWidth: 780,
     defaultHeight: 520,
     allowMultiple: false,
@@ -249,8 +293,8 @@ export const STORE_EXTRA_APPS = [
     name: "Focus Timer",
     tagline: "Pomodoro intervals & chimes",
     keywords: "pomodoro focus timer study",
-    color: "linear-gradient(135deg,#f59e0b,#d97706)",
-    iconSvg: svg('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 3h6"/>'),
+    color: "transparent",
+    iconSvg: svgSimple("#f59e0b", '<circle cx="32" cy="34" r="16" fill="none" stroke="#fff" stroke-width="4"/><path d="M32 25v9l6 4M25 13h14" stroke="#fff" stroke-width="4" stroke-linecap="round"/>'),
     defaultWidth: 460,
     defaultHeight: 460,
     allowMultiple: false,
@@ -258,11 +302,11 @@ export const STORE_EXTRA_APPS = [
   },
   {
     id: "weather-pro",
-    name: "Connect Weather",
+    name: "Weather",
     tagline: "Live city weather forecasts",
     keywords: "weather forecast temperature",
-    color: "linear-gradient(135deg,#0ea5e9,#0284c7)",
-    iconSvg: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2"/>'),
+    color: "transparent",
+    iconSvg: svgSimple("#0ea5e9", '<circle cx="28" cy="28" r="9" fill="#fde047"/><path d="M22 44h24a8 8 0 000-16 10 10 0 00-19-2 7 7 0 00-5 18z" fill="#fff"/>'),
     defaultWidth: 640,
     defaultHeight: 460,
     allowMultiple: false,
@@ -273,8 +317,8 @@ export const STORE_EXTRA_APPS = [
     name: "JSON Studio",
     tagline: "Format & validate JSON",
     keywords: "json format validator developer",
-    color: "linear-gradient(135deg,#10b981,#059669)",
-    iconSvg: svg('<path d="M8 4H6a2 2 0 00-2 2v4a2 2 0 01-2 2 2 2 0 012 2v4a2 2 0 002 2h2M16 4h2a2 2 0 012 2v4a2 2 0 002 2 2 2 0 00-2 2v4a2 2 0 01-2 2h-2"/>'),
+    color: "transparent",
+    iconSvg: svgSimple("#10b981", '<text x="32" y="41" text-anchor="middle" font-size="24" font-weight="800" fill="#fff" font-family="monospace">{}</text>'),
     defaultWidth: 740,
     defaultHeight: 500,
     allowMultiple: false,
@@ -284,7 +328,7 @@ export const STORE_EXTRA_APPS = [
 
 export function getAllApps(installedExtras = []) {
   const extras = STORE_EXTRA_APPS.filter((a) => installedExtras.includes(a.id));
-  return [...CORE_APPS, ...extras];
+  return [...CORE_APPS.filter((a) => !a.isLauncherOnly), ...extras];
 }
 
 export function getDockApps(installedExtras = []) {
@@ -298,8 +342,12 @@ export function getAppDef(appId) {
 }
 
 export function launchApp(appId, args = {}) {
+  if (appId === "launchpad") {
+    toggleLaunchpad();
+    return null;
+  }
   const def = getAppDef(appId);
-  if (!def) return null;
+  if (!def || def.isLauncherOnly) return null;
   if (args.forceNew) {
     return openWindow({ ...def, allowMultiple: true }, args);
   }

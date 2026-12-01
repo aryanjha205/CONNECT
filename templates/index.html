@@ -147,10 +147,9 @@
         <div class="menu-dropdown-wrap">
           <button type="button" id="connect-menu-btn" class="menu-item menu-brand-btn" aria-haspopup="true" title="CONNECT OS Menu">
             <svg class="menu-brand-svg" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="40 12" stroke-linecap="round"/>
-              <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/>
+              <circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="39 12" stroke-linecap="round"/>
+              <circle cx="12" cy="12" r="3.6" fill="currentColor"/>
             </svg>
-            <span class="menu-brand-text">CONNECT</span>
           </button>
           <div id="connect-menu-dropdown" class="os-dropdown-menu hidden"></div>
         </div>
@@ -160,48 +159,53 @@
       </div>
 
       <div class="menu-bar-right">
-        <button type="button" id="spaces-indicator-btn" class="tray-btn spaces-pill" title="Virtual Desktops (Spaces)">
-          <span id="spaces-indicator-text">Desktop 1</span>
-        </button>
-
-        <button type="button" id="spotlight-trigger-btn" class="tray-btn" title="Spotlight Search (Alt+Space)" aria-label="Spotlight Search">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2">
-            <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35" stroke-linecap="round"/>
-          </svg>
-        </button>
+        <div class="tray-popover-wrap">
+          <button type="button" id="battery-tray-btn" class="tray-btn" title="Battery Status" aria-label="Battery Status">
+            <span id="battery-pct-label" class="tray-mini-text">98%</span>
+            <svg viewBox="0 0 26 14" width="23" height="13" fill="none">
+              <rect x="1" y="1.5" width="21" height="11" rx="3" stroke="currentColor" stroke-opacity="0.7" stroke-width="1.4"/>
+              <path d="M23.5 5v4" stroke="currentColor" stroke-opacity="0.7" stroke-width="1.6" stroke-linecap="round"/>
+              <rect id="battery-fill-rect" x="3" y="3.5" width="17" height="7" rx="1.5" fill="currentColor"/>
+            </svg>
+          </button>
+          <div id="battery-popover" class="tray-popover glass-panel hidden"></div>
+        </div>
 
         <div class="tray-popover-wrap">
           <button type="button" id="wifi-tray-btn" class="tray-btn" title="Wi-Fi Status" aria-label="Wi-Fi Status">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M5 12.55a11 11 0 0 1 14.08 0" stroke-linecap="round"/>
-              <path d="M8.53 16.11a6 6 0 0 1 6.95 0" stroke-linecap="round"/>
-              <circle cx="12" cy="19.5" r="1" fill="currentColor"/>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1">
+              <path d="M3.5 9.5a13 13 0 0 1 17 0" stroke-linecap="round"/>
+              <path d="M6.8 13a8.5 8.5 0 0 1 10.4 0" stroke-linecap="round"/>
+              <path d="M10.2 16.5a4 4 0 0 1 3.6 0" stroke-linecap="round"/>
+              <circle cx="12" cy="19.5" r="1.1" fill="currentColor" stroke="none"/>
             </svg>
           </button>
           <div id="wifi-popover" class="tray-popover glass-panel hidden"></div>
         </div>
 
-        <div class="tray-popover-wrap">
-          <button type="button" id="battery-tray-btn" class="tray-btn" title="Battery Status" aria-label="Battery Status">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="2" y="7" width="17" height="10" rx="2"/>
-              <path d="M22 11v2" stroke-linecap="round"/>
-              <rect id="battery-fill-rect" x="4.5" y="9.5" width="11" height="5" rx="0.8" fill="currentColor" stroke="none"/>
-            </svg>
-            <span id="battery-pct-label" class="tray-mini-text">100%</span>
-          </button>
-          <div id="battery-popover" class="tray-popover glass-panel hidden"></div>
-        </div>
-
-        <button type="button" id="control-center-btn" class="tray-btn" title="Control Center" aria-label="Control Center">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="4" width="18" height="6" rx="3"/><circle cx="8" cy="7" r="1.5" fill="currentColor"/>
-            <rect x="3" y="14" width="18" height="6" rx="3"/><circle cx="16" cy="17" r="1.5" fill="currentColor"/>
+        <button type="button" id="spotlight-trigger-btn" class="tray-btn" title="Spotlight Search (Alt+Space)" aria-label="Spotlight Search">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.5-4.5" stroke-linecap="round"/>
           </svg>
         </button>
 
+        <button type="button" id="control-center-btn" class="tray-btn" title="Control Center" aria-label="Control Center">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9">
+            <rect x="3" y="4.5" width="18" height="6" rx="3"/><circle cx="15.5" cy="7.5" r="1.8" fill="currentColor" stroke="none"/>
+            <rect x="3" y="13.5" width="18" height="6" rx="3"/><circle cx="8.5" cy="16.5" r="1.8" fill="currentColor" stroke="none"/>
+          </svg>
+        </button>
+
+        <button type="button" id="spaces-indicator-btn" class="tray-btn" title="Virtual Desktops (Spaces)" aria-label="Virtual Desktops">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9">
+            <rect x="3" y="5" width="12" height="9" rx="2"/>
+            <path d="M9 17h10a2 2 0 002-2V8" stroke-linecap="round"/>
+          </svg>
+          <span id="spaces-indicator-text" class="tray-mini-text">1</span>
+        </button>
+
         <button type="button" id="notification-center-btn" class="tray-btn tray-datetime" title="Notification Center">
-          <span id="menubar-datetime">Mon Nov 30 &nbsp;2:30 PM</span>
+          <span id="menubar-datetime">Tue Dec 01 2026 &nbsp;11:28 PM</span>
           <span id="notif-badge-dot" class="notif-badge-dot hidden"></span>
         </button>
       </div>
@@ -255,6 +259,14 @@
     <footer id="dock-wrapper" class="dock-wrapper" aria-label="Application Dock">
       <div id="dock-bar" class="dock-bar glass-panel"></div>
     </footer>
+
+    <!-- Launchpad App Grid Overlay -->
+    <div id="launchpad-overlay" class="launchpad-overlay hidden" role="dialog" aria-label="CONNECT OS Launchpad">
+      <div class="launchpad-inner">
+        <input id="launchpad-search" type="search" class="launchpad-search" placeholder="Search Applications..." autocomplete="off" />
+        <div id="launchpad-grid" class="launchpad-grid"></div>
+      </div>
+    </div>
 
     <!-- System Modal (About / Shortcuts / Dialogs) -->
     <div id="os-modal-backdrop" class="os-modal-backdrop hidden" role="dialog" aria-modal="true">

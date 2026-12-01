@@ -13,11 +13,10 @@
 
 /* Curated Wallpapers */
 .wp-aurora-connect {
-  background:
-    radial-gradient(ellipse at 18% 22%, rgba(56, 189, 248, 0.52), transparent 48%),
-    radial-gradient(ellipse at 82% 28%, rgba(168, 85, 247, 0.5), transparent 50%),
-    radial-gradient(ellipse at 52% 88%, rgba(236, 72, 153, 0.36), transparent 52%),
-    linear-gradient(145deg, #070b18 0%, #0f172a 48%, #1e1b4b 100%);
+  background-color: #161538;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900' preserveAspectRatio='none'><defs><linearGradient id='bgBase' x1='0%25' y1='100%25' x2='100%25' y2='0%25'><stop offset='0%25' stop-color='%2325102b'/><stop offset='55%25' stop-color='%231d2152'/><stop offset='100%25' stop-color='%23101638'/></linearGradient><linearGradient id='redTop' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='%23ef4444'/><stop offset='60%25' stop-color='%23c82829'/><stop offset='100%25' stop-color='%237c1d3e'/></linearGradient><linearGradient id='violetGlow' x1='20%25' y1='0%25' x2='85%25' y2='100%25'><stop offset='0%25' stop-color='%23f43f5e'/><stop offset='45%25' stop-color='%23c026d3'/><stop offset='100%25' stop-color='%236366f1'/></linearGradient><linearGradient id='blueWave' x1='0%25' y1='0%25' x2='100%25' y2='95%25'><stop offset='0%25' stop-color='%233898c8'/><stop offset='48%25' stop-color='%234b67c4'/><stop offset='100%25' stop-color='%235b3ba6'/></linearGradient><linearGradient id='crimsonFront' x1='0%25' y1='0%25' x2='90%25' y2='100%25'><stop offset='0%25' stop-color='%23d13b27'/><stop offset='55%25' stop-color='%23992329'/><stop offset='100%25' stop-color='%232e1032'/></linearGradient></defs><rect width='1600' height='900' fill='url(%23bgBase)'/><path d='M650 0 C820 110 1050 90 1280 180 C1450 245 1540 240 1600 220 L1600 430 C1380 410 1140 310 890 190 C700 100 580 55 520 0 Z' fill='url(%23redTop)' opacity='0.94'/><path d='M480 0 C650 120 900 175 1170 300 C1380 398 1510 400 1600 370 L1600 720 C1320 670 1030 510 760 320 C560 180 430 95 330 0 Z' fill='url(%23violetGlow)' opacity='0.88'/><path d='M250 0 C430 140 650 220 910 340 C1190 470 1370 610 1600 660 L1600 900 L150 900 C80 650 150 320 250 0 Z' fill='url(%23blueWave)' opacity='0.96'/><path d='M0 60 C190 190 360 360 580 510 C820 670 1040 740 1320 900 L0 900 Z' fill='url(%23crimsonFront)' opacity='0.98'/><path d='M0 320 C160 440 340 590 540 720 C700 820 820 870 920 900 L0 900 Z' fill='%233d122f' opacity='0.65'/></svg>");
+  background-size: cover;
+  background-position: center;
 }
 
 .wp-midnight-nebula {
@@ -55,25 +54,25 @@
     linear-gradient(145deg, #022c22 0%, #064e3b 50%, #0f172a 100%);
 }
 
-/* Desktop Icons */
+/* Desktop Icons (macOS top-right column) */
 .desktop-icons {
   position: absolute;
-  top: 18px;
-  left: 18px;
-  bottom: 92px;
+  top: 16px;
+  right: 16px;
+  bottom: 96px;
   display: flex;
   flex-direction: column;
-  flex-wrap: wrap;
+  flex-wrap: wrap-reverse;
   align-content: flex-start;
-  gap: 12px;
+  gap: 10px;
   z-index: 10;
   pointer-events: none;
 }
 
 .desktop-icon {
-  width: 82px;
-  padding: 8px 6px;
-  border-radius: 12px;
+  width: 78px;
+  padding: 7px 6px;
+  border-radius: 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -94,8 +93,8 @@
 }
 
 .desktop-icon-graphic {
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -107,20 +106,20 @@
   font-weight: 500;
   color: #f8fafc;
   text-align: center;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
   word-break: break-word;
   line-height: 1.2;
 }
 
-/* Desktop Widgets */
+/* Desktop Widgets (macOS Sonoma top-left translucent widgets) */
 .desktop-widgets {
   position: absolute;
-  top: 18px;
-  right: 18px;
-  width: 280px;
+  top: 16px;
+  left: 16px;
+  width: 245px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   z-index: 12;
   max-height: calc(100vh - 130px);
   overflow-y: auto;

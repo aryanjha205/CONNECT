@@ -96,7 +96,7 @@ export function initMenuBar({ onLock, onLogout, onReplayBoot }) {
   on("window:focused", updateActiveAppMenus);
   on("space:changed", (space) => {
     const el = document.getElementById("spaces-indicator-text");
-    if (el) el.textContent = `Desktop ${space}`;
+    if (el) el.textContent = `${space}`;
   });
   on("notifications:changed", () => {
     const nc = document.getElementById("notification-center");
@@ -185,11 +185,29 @@ export function updateActiveAppMenus(win) {
       ],
     },
     {
+      name: "Edit",
+      items: [
+        { label: "Copy", shortcut: "Ctrl+C", action: () => document.execCommand?.("copy") },
+        { label: "Select All", shortcut: "Ctrl+A", action: () => document.execCommand?.("selectAll") },
+        { divider: true },
+        { label: "Spotlight Search...", shortcut: "Alt+Space", action: openSpotlight },
+      ],
+    },
+    {
       name: "View",
       items: [
         { label: "Toggle Dark / Light Mode", action: () => updatePreference({ theme: osState.preferences.theme === "dark" ? "light" : "dark" }) },
+        { label: osState.preferences.show_desktop_widgets ? "Hide Desktop Widgets" : "Show Desktop Widgets", action: () => updatePreference({ show_desktop_widgets: !osState.preferences.show_desktop_widgets }) },
         { label: "Show Virtual Desktops", action: toggleSpacesOverlay },
-        { label: "Spotlight Search", shortcut: "Alt+Space", action: openSpotlight },
+      ],
+    },
+    {
+      name: "Go",
+      items: [
+        { label: "Finder", action: () => launchApp("file-manager") },
+        { label: "Launchpad", action: () => launchApp("launchpad") },
+        { label: "Terminal", action: () => launchApp("terminal") },
+        { label: "Connect AI", action: () => launchApp("ai-assistant") },
       ],
     },
     {
@@ -197,12 +215,12 @@ export function updateActiveAppMenus(win) {
       items: win
         ? [
             { label: "Minimize", shortcut: "Alt+M", action: () => minimizeWindow(win.id) },
-            { label: "Zoom / Maximize", action: () => toggleMaximize(win.id) },
+            { label: "Zoom", action: () => toggleMaximize(win.id) },
             { divider: true },
-            { label: "Tile Left Half", shortcut: "Alt+Left", action: () => snapWindow(win.id, "left") },
-            { label: "Tile Right Half", shortcut: "Alt+Right", action: () => snapWindow(win.id, "right") },
+            { label: "Tile Window to Left", shortcut: "Alt+Left", action: () => snapWindow(win.id, "left") },
+            { label: "Tile Window to Right", shortcut: "Alt+Right", action: () => snapWindow(win.id, "right") },
           ]
-        : [{ label: "Open Activity Monitor", action: () => launchApp("task-manager") }],
+        : [{ label: "Activity Monitor", action: () => launchApp("task-manager") }],
     },
     {
       name: "Help",
@@ -282,7 +300,7 @@ function _initBatteryMonitor() {
         const label = document.getElementById("battery-pct-label");
         const fill = document.getElementById("battery-fill-rect");
         if (label) label.textContent = `${pct}%`;
-        if (fill) fill.setAttribute("width", String(Math.max(1.5, (pct / 100) * 11)));
+        if (fill) fill.setAttribute("width", String(Math.max(2, (pct / 100) * 17)));
       };
       syncBat();
       bat.addEventListener("levelchange", syncBat);
@@ -442,9 +460,12 @@ function _initClock() {
     const el = document.getElementById("menubar-datetime");
     if (!el) return;
     const now = new Date();
-    const d = now.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+    const wk = now.toLocaleDateString([], { weekday: "short" });
+    const mo = now.toLocaleDateString([], { month: "short" });
+    const dy = String(now.getDate()).padStart(2, "0");
+    const yr = now.getFullYear();
     const t = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-    el.innerHTML = `${d} &nbsp;${t}`;
+    el.innerHTML = `${wk} ${mo} ${dy} ${yr} &nbsp;&nbsp;${t}`;
   };
   update();
   setInterval(update, 1000);

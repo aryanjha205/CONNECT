@@ -3,7 +3,7 @@
  */
 import { osState, on, emit, pushNotification } from "./state.js";
 import { apiRequest } from "./api.js";
-import { launchApp } from "./apps/registry.js";
+import { launchApp, getAllApps } from "./apps/registry.js";
 import { switchSpace, moveWindowToSpace, getActiveWindow } from "./window-manager.js";
 
 export const WALLPAPERS = [
@@ -134,27 +134,8 @@ export function renderDesktopIcons() {
   const shortcuts = [
     {
       label: "Macintosh HD",
-      color: "#38BDF8",
-      svg: `<svg viewBox="0 0 48 48" width="42" height="42"><rect x="6" y="10" width="36" height="28" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/><circle cx="34" cy="30" r="2.5" fill="#38bdf8"/></svg>`,
+      svg: `<svg viewBox="0 0 64 64" width="44" height="44"><defs><linearGradient id="hdG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f1f5f9"/><stop offset="100%" stop-color="#94a3b8"/></linearGradient></defs><rect x="10" y="14" width="44" height="36" rx="7" fill="url(#hdG)" stroke="rgba(255,255,255,0.6)" stroke-width="1.5"/><rect x="14" y="40" width="36" height="6" rx="2" fill="#475569"/><circle cx="44" cy="43" r="1.6" fill="#38bdf8"/></svg>`,
       onOpen: () => launchApp("file-manager"),
-    },
-    {
-      label: "Connect AI",
-      color: "#A855F7",
-      svg: `<svg viewBox="0 0 48 48" width="42" height="42"><rect x="6" y="6" width="36" height="36" rx="10" fill="url(#aiG)"/><defs><linearGradient id="aiG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6366f1"/><stop offset="100%" stop-color="#ec4899"/></linearGradient></defs><path d="M24 13l2.6 6.4L33 22l-6.4 2.6L24 31l-2.6-6.4L15 22l6.4-2.6z" fill="#fff"/></svg>`,
-      onOpen: () => launchApp("ai-assistant"),
-    },
-    {
-      label: "Terminal",
-      color: "#0F172A",
-      svg: `<svg viewBox="0 0 48 48" width="42" height="42"><rect x="6" y="8" width="36" height="32" rx="8" fill="#0f172a" stroke="#475569" stroke-width="2"/><path d="M14 19l6 5-6 5M22 29h10" stroke="#38bdf8" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-      onOpen: () => launchApp("terminal"),
-    },
-    {
-      label: "Notes",
-      color: "#FBBF24",
-      svg: `<svg viewBox="0 0 48 48" width="42" height="42"><rect x="8" y="6" width="32" height="36" rx="7" fill="#fef3c7"/><rect x="8" y="6" width="32" height="10" rx="4" fill="#f59e0b"/><path d="M14 23h20M14 29h16M14 35h12" stroke="#92400e" stroke-width="2" stroke-linecap="round"/></svg>`,
-      onOpen: () => launchApp("notes"),
     },
   ];
 
@@ -388,4 +369,51 @@ export function showShortcutsModal() {
       </div>
     `
   );
+}
+
+export function toggleLaunchpad(forceClose = false) {
+  const overlay = document.getElementById("launchpad-overlay");
+  const grid = document.getElementById("launchpad-grid");
+  const searchInput = document.getElementById("launchpad-search");
+  if (!overlay || !grid || !searchInput) return;
+
+  const isHidden = overlay.classList.contains("hidden");
+  if (forceClose || !isHidden) {
+    overlay.classList.add("hidden");
+    return;
+  }
+
+  const renderGrid = (q = "") => {
+    const apps = getAllApps(osState.preferences.installed_apps || []).filter(
+      (a) => !q || a.name.toLowerCase().includes(q.toLowerCase())
+    );
+    grid.innerHTML = apps
+      .map(
+        (a) => `
+      <button type="button" class="launchpad-item" data-lp-app="${a.id}">
+        <div class="launchpad-icon">${a.iconSvg}</div>
+        <span class="launchpad-label">${a.name}</span>
+      </button>`
+      )
+      .join("");
+    grid.querySelectorAll("[data-lp-app]").forEach((btn) => {
+      btn.onclick = () => {
+        overlay.classList.add("hidden");
+        launchApp(btn.dataset.lpApp);
+      };
+    });
+  };
+
+  searchInput.value = "";
+  renderGrid("");
+  overlay.classList.remove("hidden");
+  setTimeout(() => searchInput.focus(), 20);
+
+  searchInput.oninput = () => renderGrid(searchInput.value.trim());
+  searchInput.onkeydown = (e) => {
+    if (e.key === "Escape") overlay.classList.add("hidden");
+  };
+  overlay.onclick = (e) => {
+    if (e.target === overlay) overlay.classList.add("hidden");
+  };
 }

@@ -270,11 +270,10 @@ body.reduced-motion * {
 .lock-backdrop {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(circle at 20% 25%, rgba(56, 189, 248, 0.32), transparent 45%),
-    radial-gradient(circle at 80% 75%, rgba(168, 85, 247, 0.32), transparent 45%),
-    linear-gradient(135deg, #090e1c 0%, #172554 50%, #1e1b4b 100%);
-  filter: saturate(130%);
+  background-color: #161538;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900' preserveAspectRatio='none'><defs><linearGradient id='bgBase' x1='0%25' y1='100%25' x2='100%25' y2='0%25'><stop offset='0%25' stop-color='%2325102b'/><stop offset='55%25' stop-color='%231d2152'/><stop offset='100%25' stop-color='%23101638'/></linearGradient><linearGradient id='redTop' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='%23ef4444'/><stop offset='60%25' stop-color='%23c82829'/><stop offset='100%25' stop-color='%237c1d3e'/></linearGradient><linearGradient id='violetGlow' x1='20%25' y1='0%25' x2='85%25' y2='100%25'><stop offset='0%25' stop-color='%23f43f5e'/><stop offset='45%25' stop-color='%23c026d3'/><stop offset='100%25' stop-color='%236366f1'/></linearGradient><linearGradient id='blueWave' x1='0%25' y1='0%25' x2='100%25' y2='95%25'><stop offset='0%25' stop-color='%233898c8'/><stop offset='48%25' stop-color='%234b67c4'/><stop offset='100%25' stop-color='%235b3ba6'/></linearGradient><linearGradient id='crimsonFront' x1='0%25' y1='0%25' x2='90%25' y2='100%25'><stop offset='0%25' stop-color='%23d13b27'/><stop offset='55%25' stop-color='%23992329'/><stop offset='100%25' stop-color='%232e1032'/></linearGradient></defs><rect width='1600' height='900' fill='url(%23bgBase)'/><path d='M650 0 C820 110 1050 90 1280 180 C1450 245 1540 240 1600 220 L1600 430 C1380 410 1140 310 890 190 C700 100 580 55 520 0 Z' fill='url(%23redTop)' opacity='0.94'/><path d='M480 0 C650 120 900 175 1170 300 C1380 398 1510 400 1600 370 L1600 720 C1320 670 1030 510 760 320 C560 180 430 95 330 0 Z' fill='url(%23violetGlow)' opacity='0.88'/><path d='M250 0 C430 140 650 220 910 340 C1190 470 1370 610 1600 660 L1600 900 L150 900 C80 650 150 320 250 0 Z' fill='url(%23blueWave)' opacity='0.96'/><path d='M0 60 C190 190 360 360 580 510 C820 670 1040 740 1320 900 L0 900 Z' fill='url(%23crimsonFront)' opacity='0.98'/></svg>");
+  background-size: cover;
+  background-position: center;
 }
 
 .auth-top-bar {
@@ -492,34 +491,49 @@ body.reduced-motion * {
   top: 0;
   left: 0;
   right: 0;
-  height: 30px;
+  height: 28px;
   z-index: 5000;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 12px;
-  font-size: 0.8rem;
+  padding: 0 10px;
+  font-size: 0.78rem;
+  background: rgba(15, 20, 34, 0.28);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+}
+
+html[data-theme="light"] .menu-bar,
+body.theme-light .menu-bar {
+  background: rgba(255, 255, 255, 0.36);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  color: #0f172a;
+  text-shadow: none;
 }
 
 .menu-bar-left,
 .menu-bar-right {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
 }
 
 .menu-item,
 .tray-btn {
   border: none;
   background: transparent;
-  color: var(--text-primary);
+  color: inherit;
   height: 22px;
   padding: 0 8px;
   border-radius: 5px;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.79rem;
+  font-size: 0.78rem;
+  font-weight: 500;
   cursor: pointer;
   transition: background 0.12s ease;
 }
@@ -528,24 +542,29 @@ body.reduced-motion * {
 .tray-btn:hover,
 .menu-item.open,
 .tray-btn.active {
-  background: var(--surface-hover);
+  background: rgba(255, 255, 255, 0.18);
+}
+
+html[data-theme="light"] .menu-item:hover,
+html[data-theme="light"] .tray-btn:hover {
+  background: rgba(15, 23, 42, 0.1);
 }
 
 .menu-brand-btn {
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  padding: 0 9px;
 }
 
 .menu-brand-svg {
   width: 15px;
   height: 15px;
-  color: var(--accent);
+  color: currentColor;
 }
 
 .menu-active-app {
   font-weight: 700;
   padding: 0 8px;
   font-size: 0.8rem;
+  letter-spacing: 0.01em;
 }
 
 .app-menus-container {
@@ -648,7 +667,7 @@ body.reduced-motion * {
    ========================================================= */
 .desktop-stage {
   position: fixed;
-  top: 30px;
+  top: 28px;
   left: 0;
   right: 0;
   bottom: 0;
@@ -824,30 +843,36 @@ body.reduced-motion * {
 }
 
 /* =========================================================
-   FLOATING BOTTOM DOCK
+   FLOATING BOTTOM DOCK (macOS Big Sur / Sonoma Style)
    ========================================================= */
 .dock-wrapper {
   position: fixed;
-  bottom: 10px;
+  bottom: 8px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 4800;
-  max-width: calc(100vw - 24px);
+  max-width: calc(100vw - 20px);
 }
 
 .dock-bar {
   display: flex;
   align-items: flex-end;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: 22px;
-  box-shadow: var(--shadow-dock);
-  overflow-x: auto;
-  scrollbar-width: none;
+  gap: 7px;
+  padding: 6px 10px 4px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(32px) saturate(195%);
+  -webkit-backdrop-filter: blur(32px) saturate(195%);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  overflow: visible;
 }
 
-.dock-bar::-webkit-scrollbar {
-  display: none;
+html[data-theme="light"] .dock-bar,
+body.theme-light .dock-bar {
+  background: rgba(255, 255, 255, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.75);
 }
 
 .dock-item {
@@ -859,13 +884,10 @@ body.reduced-motion * {
   border: none;
   background: transparent;
   padding: 0;
-  transition: transform 0.18s cubic-bezier(0.25, 1, 0.5, 1);
+  transform-origin: bottom center;
+  transform: translateY(var(--dock-lift, 0px)) scale(var(--dock-scale, 1));
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
   flex-shrink: 0;
-}
-
-.dock-bar.magnify .dock-item:hover {
-  transform: translateY(-10px) scale(1.24);
-  z-index: 5;
 }
 
 .dock-item.bouncing {
@@ -873,39 +895,47 @@ body.reduced-motion * {
 }
 
 @keyframes dockBounce {
-  0%, 100% { transform: translateY(0); }
-  40% { transform: translateY(-14px); }
-  70% { transform: translateY(-4px); }
+  0%, 100% { transform: translateY(0) scale(var(--dock-scale, 1)); }
+  40% { transform: translateY(-16px) scale(var(--dock-scale, 1)); }
+  70% { transform: translateY(-4px) scale(var(--dock-scale, 1)); }
 }
 
 .dock-icon-box {
-  width: var(--dock-size, 50px);
-  height: var(--dock-size, 50px);
-  border-radius: 14px;
+  width: var(--dock-size, 48px);
+  height: var(--dock-size, 48px);
+  border-radius: 13px;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.34));
   transition: width 0.15s ease, height 0.15s ease;
+}
+
+.dock-icon-box svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .dock-tooltip {
   position: absolute;
-  bottom: calc(100% + 12px);
+  bottom: calc(100% + 14px);
   left: 50%;
   transform: translateX(-50%) translateY(4px);
-  background: var(--surface-elevated);
-  color: var(--text-primary);
-  border: 1px solid var(--border-glass);
-  padding: 3px 9px;
+  background: rgba(28, 32, 46, 0.88);
+  color: #fff;
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 3px 10px;
   border-radius: 7px;
-  font-size: 0.72rem;
-  font-weight: 600;
+  font-size: 0.74rem;
+  font-weight: 500;
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.14s ease, transform 0.14s ease;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+  transition: opacity 0.12s ease, transform 0.12s ease;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
 }
 
 .dock-item:hover .dock-tooltip {
@@ -914,25 +944,112 @@ body.reduced-motion * {
 }
 
 .dock-dot {
-  width: 5px;
-  height: 5px;
+  width: 4px;
+  height: 4px;
   border-radius: 50%;
-  background: var(--text-primary);
-  margin-top: 4px;
+  background: rgba(255, 255, 255, 0.92);
+  margin-top: 3px;
   opacity: 0;
   transition: opacity 0.15s ease;
 }
 
+html[data-theme="light"] .dock-dot,
+body.theme-light .dock-dot {
+  background: rgba(15, 23, 42, 0.82);
+}
+
 .dock-item.running .dock-dot {
-  opacity: 0.9;
+  opacity: 1;
 }
 
 .dock-separator {
   width: 1px;
-  height: 40px;
-  background: var(--border-glass);
-  margin: 0 4px 6px;
+  height: 36px;
+  background: rgba(255, 255, 255, 0.28);
+  margin: 0 4px 8px;
   flex-shrink: 0;
+}
+
+/* Launchpad Overlay */
+.launchpad-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 6900;
+  background: rgba(10, 14, 24, 0.56);
+  backdrop-filter: blur(42px) saturate(160%);
+  -webkit-backdrop-filter: blur(42px) saturate(160%);
+  display: flex;
+  justify-content: center;
+  padding: 58px 28px 96px;
+  overflow-y: auto;
+  animation: winOpen 0.18s ease;
+}
+
+.launchpad-inner {
+  width: 100%;
+  max-width: 880px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+}
+
+.launchpad-search {
+  width: 280px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  text-align: center;
+  font-size: 0.88rem;
+  outline: none;
+}
+
+.launchpad-search::placeholder {
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.launchpad-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 26px 18px;
+}
+
+.launchpad-item {
+  border: none;
+  background: transparent;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  transition: transform 0.14s ease;
+}
+
+.launchpad-item:hover {
+  transform: scale(1.08);
+}
+
+.launchpad-icon {
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  overflow: hidden;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.38));
+}
+
+.launchpad-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.launchpad-label {
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
 }
 
 /* System Modal */
