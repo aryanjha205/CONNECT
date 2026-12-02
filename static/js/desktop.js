@@ -337,16 +337,16 @@ export function showSystemModal(title, bodyHtml) {
 
 export function showAboutModal() {
   showSystemModal(
-    "About CONNECT OS",
+    "About This Mac",
     `
       <div class="text-center mb-3">
-        <img src="/static/icons/connect-logo.svg" alt="CONNECT OS" width="72" height="72" class="mb-2" />
-        <h4 class="fw-bold mb-1">CONNECT OS</h4>
-        <div class="text-secondary small">Version 2.4.0 (Horizon Build)</div>
+        <img src="/static/icons/connect-logo.svg" alt="macOS" width="72" height="72" class="mb-2" />
+        <h4 class="fw-bold mb-1">macOS</h4>
+        <div class="text-secondary small">Version 15.2 (Mac WebCore)</div>
       </div>
       <div class="settings-group small">
-        <div class="d-flex justify-content-between py-1"><span>Kernel</span><span>CONNECT WebCore ES6+</span></div>
-        <div class="d-flex justify-content-between py-1"><span>Backend</span><span>Python Flask + Gunicorn</span></div>
+        <div class="d-flex justify-content-between py-1"><span>Processor</span><span>WebCore M-Series</span></div>
+        <div class="d-flex justify-content-between py-1"><span>Startup Disk</span><span>Macintosh HD</span></div>
         <div class="d-flex justify-content-between py-1"><span>Database</span><span>MongoDB Atlas Cloud</span></div>
         <div class="d-flex justify-content-between py-1"><span>Offline Engine</span><span>IndexedDB + Service Worker PWA</span></div>
         <div class="d-flex justify-content-between py-1"><span>Signed-in User</span><span>${osState.user?.display_name || "Explorer"}</span></div>

@@ -30,24 +30,15 @@ function registerServiceWorker() {
 async function runBootAnimation() {
   const bootEl = document.getElementById("boot-screen");
   const bar = document.getElementById("boot-progress-bar");
-  const status = document.getElementById("boot-status-text");
   bootEl.classList.remove("hidden", "fade-out");
   bar.style.width = "0%";
 
-  const steps = [
-    [22, "Mounting CONNECT WebCore..."],
-    [52, "Initializing IndexedDB & Offline Cache..."],
-    [80, "Connecting to Cloud Services..."],
-    [100, "Ready."],
-  ];
-
-  for (const [pct, msg] of steps) {
+  for (const pct of [20, 48, 78, 100]) {
     bar.style.width = `${pct}%`;
-    status.textContent = msg;
-    await new Promise((r) => setTimeout(r, 280));
+    await new Promise((r) => setTimeout(r, 270));
   }
   bootEl.classList.add("fade-out");
-  setTimeout(() => bootEl.classList.add("hidden"), 620);
+  setTimeout(() => bootEl.classList.add("hidden"), 560);
 }
 
 const LAST_USER_KEY = "connect_os_last_user";
@@ -82,7 +73,7 @@ function _renderLoginUserState(forceManual = false) {
   } else {
     avatarEl.innerHTML = `<svg viewBox="0 0 64 64" width="46" height="46" fill="none"><circle cx="32" cy="24" r="11" fill="rgba(255,255,255,0.92)"/><path d="M13 52c2-10 10-16 19-16s17 6 19 16" fill="rgba(255,255,255,0.92)"/></svg>`;
     avatarEl.style.background = "";
-    titleEl.textContent = "Sign In to CONNECT OS";
+    titleEl.textContent = "Sign In to Mac";
     idInput.value = "";
     idWrap.classList.remove("hidden");
     switchBtn.classList.add("hidden");
@@ -159,19 +150,22 @@ async function enterDesktop(user, preferences) {
 
 async function preloadWorkspaceData() {
   try {
-    const [filesRes, notesRes, eventsRes, alarmsRes] = await Promise.allSettled([
+    const [filesRes, notesRes, eventsRes, alarmsRes, apksRes] = await Promise.allSettled([
       apiRequest("/api/files?all=true", { cacheStore: "files", cacheKey: "all_files" }),
       apiRequest("/api/notes", { cacheStore: "notes", cacheKey: "all_notes" }),
       apiRequest("/api/calendar/events", { cacheStore: "events", cacheKey: "all_events" }),
       apiRequest("/api/alarms"),
+      apiRequest("/api/apk/installed"),
     ]);
     if (filesRes.status === "fulfilled") osState.filesCache = filesRes.value.files || [];
     if (notesRes.status === "fulfilled") osState.notesCache = notesRes.value.notes || [];
     if (eventsRes.status === "fulfilled") osState.eventsCache = eventsRes.value.events || [];
     if (alarmsRes.status === "fulfilled") osState.alarmsCache = alarmsRes.value.alarms || [];
+    if (apksRes.status === "fulfilled") osState.installedApks = apksRes.value.apks || [];
     emit("files:changed");
     emit("notes:changed");
     emit("events:changed");
+    emit("apks:changed");
   } catch {}
 }
 

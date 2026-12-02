@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0B1224" />
-  <meta name="description" content="CONNECT OS — A modern macOS-inspired web operating system powered by Flask and MongoDB Atlas." />
-  <title>CONNECT OS</title>
+  <meta name="theme-color" content="#000000" />
+  <meta name="description" content="macOS — Web Desktop Operating System powered by Flask and MongoDB Atlas." />
+  <title>macOS</title>
   <link rel="icon" type="image/svg+xml" href="/static/icons/connect-logo.svg" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -20,41 +20,28 @@
   <!-- Brightness Dimmer Overlay -->
   <div id="brightness-overlay" class="brightness-overlay" aria-hidden="true"></div>
 
-  <!-- Boot Screen -->
-  <section id="boot-screen" class="boot-screen" aria-label="CONNECT OS Boot Screen">
-    <div class="boot-glow"></div>
+  <!-- Apple Mac Boot Screen -->
+  <section id="boot-screen" class="boot-screen" aria-label="macOS Boot Screen">
     <div class="boot-center">
       <div class="boot-logo-wrap">
-        <svg class="boot-logo-svg" viewBox="0 0 120 120" aria-hidden="true">
-          <defs>
-            <linearGradient id="bootGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#38BDF8" />
-              <stop offset="50%" stop-color="#818CF8" />
-              <stop offset="100%" stop-color="#F472B6" />
-            </linearGradient>
-          </defs>
-          <circle cx="60" cy="60" r="44" fill="none" stroke="url(#bootGrad)" stroke-width="7" stroke-dasharray="210 60" stroke-linecap="round" class="boot-ring-spin" />
-          <circle cx="60" cy="60" r="24" fill="none" stroke="#F8FAFC" stroke-width="5" opacity="0.92" />
-          <circle cx="92" cy="34" r="6" fill="#38BDF8" />
-          <circle cx="28" cy="86" r="6" fill="#F472B6" />
+        <svg class="boot-logo-svg" viewBox="0 0 170 170" aria-hidden="true">
+          <path fill="#ffffff" d="M120.4 90.2c-.2-17.6 14.4-26.1 15-26.5-8.2-12-21-13.6-25.5-13.8-10.7-1.1-21.1 6.4-26.6 6.4-5.5 0-14-6.3-23-6.1-11.7.2-22.6 6.9-28.6 17.4-12.4 21.4-3.1 53 8.7 70.3 5.9 8.5 12.9 18 22 17.7 8.9-.3 12.3-5.7 23-5.7 10.7 0 13.8 5.7 23.1 5.5 9.5-.2 15.5-8.6 21.3-17.1 6.8-9.9 9.6-19.6 9.7-20.1-.2-.1-18.9-7.3-19.1-28zm-17.5-51.7c4.8-5.9 8.1-13.9 7.2-22.1-6.9.3-15.5 4.7-20.5 10.4-4.4 5.1-8.3 13.4-7.3 21.3 7.8.6 15.8-3.8 20.6-9.6z"/>
         </svg>
       </div>
-      <div class="boot-brand">CONNECT <span>OS</span></div>
       <div class="boot-progress-track">
         <div id="boot-progress-bar" class="boot-progress-bar"></div>
       </div>
-      <div id="boot-status-text" class="boot-status-text">Initializing kernel &amp; services...</div>
     </div>
   </section>
 
   <!-- macOS-Style Login & Setup Assistant Screen -->
-  <section id="auth-screen" class="auth-screen hidden" aria-label="CONNECT OS Login">
+  <section id="auth-screen" class="auth-screen hidden" aria-label="macOS Login">
     <div class="auth-backdrop"></div>
 
     <!-- Top Right Status Bar (like macOS login screen) -->
     <div class="auth-top-bar">
       <div class="auth-os-pill">
-        <span class="dot-live"></span> CONNECT OS
+        <span class="dot-live"></span> macOS
       </div>
       <div class="d-flex align-items-center gap-3">
         <span class="small opacity-75">Wi-Fi</span>
@@ -117,15 +104,15 @@
             <span class="traffic-btn" style="background:rgba(255,255,255,0.22);cursor:default"></span>
             <span class="traffic-btn" style="background:rgba(255,255,255,0.22);cursor:default"></span>
           </div>
-          <div class="small fw-semibold opacity-75">CONNECT OS Setup Assistant</div>
+          <div class="small fw-semibold opacity-75">macOS Setup Assistant</div>
           <div style="width:46px"></div>
         </div>
 
         <!-- Step 1: Hello & Appearance -->
         <div id="setup-step-1" class="mac-setup-body">
           <div class="mac-hello-word">hello</div>
-          <h2 class="mac-setup-heading">Welcome to CONNECT OS</h2>
-          <p class="mac-setup-sub">Choose your preferred look to personalize your new desktop.</p>
+          <h2 class="mac-setup-heading">Welcome to Mac</h2>
+          <p class="mac-setup-sub">Choose your preferred look to personalize your new Mac.</p>
 
           <div class="mac-appearance-grid">
             <button type="button" class="mac-appear-card active" data-setup-theme="dark">
@@ -155,7 +142,7 @@
             </div>
             <div>
               <h3 class="mac-setup-heading m-0 text-start">Create a Computer Account</h3>
-              <p class="mac-setup-sub m-0 text-start">Fill out the information below to create your CONNECT OS account.</p>
+              <p class="mac-setup-sub m-0 text-start">Fill out the information below to create your Mac account.</p>
             </div>
           </div>
 
@@ -171,7 +158,7 @@
               <input id="reg-username" type="text" class="form-control cos-input" placeholder="aryankumar" required minlength="2" />
             </div>
             <div class="mac-setup-row">
-              <label for="reg-email">Apple / CONNECT ID:</label>
+              <label for="reg-email">Apple ID:</label>
               <input id="reg-email" type="email" class="form-control cos-input" placeholder="aryan@connectos.dev" required />
             </div>
             <div class="mac-setup-row">
@@ -229,10 +216,9 @@
     <header id="menu-bar" class="menu-bar glass-bar" role="menubar">
       <div class="menu-bar-left">
         <div class="menu-dropdown-wrap">
-          <button type="button" id="connect-menu-btn" class="menu-item menu-brand-btn" aria-haspopup="true" title="CONNECT OS Menu">
-            <svg class="menu-brand-svg" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="39 12" stroke-linecap="round"/>
-              <circle cx="12" cy="12" r="3.6" fill="currentColor"/>
+          <button type="button" id="connect-menu-btn" class="menu-item menu-brand-btn" aria-haspopup="true" title="Apple Menu">
+            <svg class="menu-brand-svg" viewBox="0 0 170 170" aria-hidden="true">
+              <path fill="currentColor" d="M120.4 90.2c-.2-17.6 14.4-26.1 15-26.5-8.2-12-21-13.6-25.5-13.8-10.7-1.1-21.1 6.4-26.6 6.4-5.5 0-14-6.3-23-6.1-11.7.2-22.6 6.9-28.6 17.4-12.4 21.4-3.1 53 8.7 70.3 5.9 8.5 12.9 18 22 17.7 8.9-.3 12.3-5.7 23-5.7 10.7 0 13.8 5.7 23.1 5.5 9.5-.2 15.5-8.6 21.3-17.1 6.8-9.9 9.6-19.6 9.7-20.1-.2-.1-18.9-7.3-19.1-28zm-17.5-51.7c4.8-5.9 8.1-13.9 7.2-22.1-6.9.3-15.5 4.7-20.5 10.4-4.4 5.1-8.3 13.4-7.3 21.3 7.8.6 15.8-3.8 20.6-9.6z"/>
             </svg>
           </button>
           <div id="connect-menu-dropdown" class="os-dropdown-menu hidden"></div>

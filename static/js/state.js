@@ -33,7 +33,7 @@ export const osState = {
   notifications: [
     {
       id: "welcome-notif",
-      title: "CONNECT OS Ready",
+      title: "macOS Ready",
       body: "Welcome back! Your cloud workspace is synced with MongoDB Atlas.",
       app: "System",
       time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
@@ -43,6 +43,7 @@ export const osState = {
   notesCache: [],
   eventsCache: [],
   alarmsCache: [],
+  installedApks: [],
   nowPlaying: {
     title: "Aurora Drift",
     artist: "CONNECT Synth",

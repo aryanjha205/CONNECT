@@ -1,9 +1,10 @@
 /**
- * CONNECT OS — Connect Surf Web Browser (Multi-tab, Bookmarks, History, Live Frame + Reader Mode)
+ * CONNECT OS — Connect Surf Browser (Free DuckDuckGo/Wikipedia Search Engine, Tabs, Bookmarks, APK Hook)
  */
 import { apiRequest } from "../api.js";
 import { pushNotification } from "../state.js";
 import { SF } from "../sf-icons.js";
+import { launchApp } from "./registry.js";
 
 export function mountWebBrowser(container, _winObj, launchArgs = {}) {
   let tabs = [
@@ -13,7 +14,8 @@ export function mountWebBrowser(container, _winObj, launchArgs = {}) {
       url: launchArgs.url || "connect://home",
       history: [launchArgs.url || "connect://home"],
       hIdx: 0,
-      mode: "home", // home | frame | reader
+      mode: "home", // home | search | frame | reader
+      searchData: null,
       readerData: null,
     },
   ];
@@ -21,6 +23,7 @@ export function mountWebBrowser(container, _winObj, launchArgs = {}) {
   let tabSeq = 2;
   let bookmarks = [];
   let historyList = [];
+  let searchEngine = "ddg"; // ddg | wiki
 
   container.innerHTML = `
     <div class="app-shell">
@@ -33,12 +36,17 @@ export function mountWebBrowser(container, _winObj, launchArgs = {}) {
           <button class="cos-btn-ghost" id="wb-home" title="Home">${SF.home(14)}</button>
         </div>
         <form id="wb-url-form" class="flex-1 d-flex gap-2" style="flex:1;min-width:180px">
-          <input type="text" id="wb-url-input" class="form-control form-control-sm cos-input" placeholder="Enter URL (https://...) or search DuckDuckGo / Wikipedia..." />
+          <select id="wb-engine-sel" class="form-select form-select-sm cos-input" style="width:128px;padding:4px 8px" title="Free Search Engine">
+            <option value="ddg">DuckDuckGo</option>
+            <option value="wiki">Wikipedia</option>
+          </select>
+          <input type="text" id="wb-url-input" class="form-control form-control-sm cos-input" placeholder="Search with DuckDuckGo or enter URL (https://...)..." />
           <button type="submit" class="cos-btn-primary btn-sm">Go</button>
         </form>
         <div class="d-flex gap-1">
-          <button class="cos-btn-ghost" id="wb-mode-btn" title="Switch between Live Frame and Reader Mode">Reader Mode</button>
-          <button class="cos-btn-ghost" id="wb-bookmark-btn" title="Bookmark this page">☆</button>
+          <button class="cos-btn-ghost" id="wb-apk-btn" title="Install Android APK Package">APK Installer</button>
+          <button class="cos-btn-ghost" id="wb-mode-btn" title="Switch between Live Frame and Reader Mode">Reader</button>
+          <button class="cos-btn-ghost" id="wb-bookmark-btn" title="Bookmark this page">${SF.star(14)}</button>
         </div>
       </div>
       <div class="px-2 py-1 border-bottom d-flex gap-2 align-items-center overflow-auto" style="border-color:var(--border-subtle) !important;font-size:0.75rem" id="wb-bookmarks-bar"></div>
@@ -66,7 +74,11 @@ export function mountWebBrowser(container, _winObj, launchArgs = {}) {
       ];
     }
     renderBookmarks();
-    renderViewport();
+    if (launchArgs.url && launchArgs.url !== "connect://home") {
+      navigate(launchArgs.url);
+    } else {
+      renderViewport();
+    }
   }
 
   function renderTabs() {
@@ -97,7 +109,7 @@ export function mountWebBrowser(container, _winObj, launchArgs = {}) {
       };
     });
     tabsBar.querySelector("#wb-new-tab").onclick = () => {
-      const nt = { id: tabSeq++, title: "CONNECT Start", url: "connect://home", history: ["connect://home"], hIdx: 0, mode: "home", readerData: null };
+      const nt = { id: tabSeq++, title: "CONNECT Start", url: "connect://home", history: ["connect://home"], hIdx: 0, mode: "home", searchData: null, readerData: null };
       tabs.push(nt);
       activeTabId = nt.id;
       renderTabs();
@@ -107,12 +119,9 @@ export function mountWebBrowser(container, _winObj, launchArgs = {}) {
 
   function renderBookmarks() {
     bookmarksBar.innerHTML =
-      `<span class="text-secondary fw-semibold">Bookmarks:</span>` +
+      `<span class="text-secondary fw-semibold">Favorites:</span>` +
       bookmarks
-        .map(
-          (b) => `
-        <button class="cos-btn-ghost py-0 px-2" style="font-size:0.73rem" data-burl="${b.url}">${b.title}</button>`
-        )
+        .map((b) => `<button class="cos-btn-ghost py-0 px-2" style="font-size:0.73rem" data-burl="${b.url}">${b.title}</button>`)
         .join("");
     bookmarksBar.querySelectorAll("[data-burl]").forEach((btn) => {
       btn.onclick = () => navigate(btn.dataset.burl);
@@ -121,7 +130,7 @@ export function mountWebBrowser(container, _winObj, launchArgs = {}) {
 
   async function navigate(rawInput, pushHist = true) {
     const tab = activeTab();
-    let target = rawInput.trim();
+    let target = (rawInput || "").trim();
     if (!target || target === "connect://home") {
       tab.url = "connect://home";
       tab.title = "CONNECT Start";
@@ -131,12 +140,30 @@ export function mountWebBrowser(container, _winObj, launchArgs = {}) {
       return;
     }
 
-    if (!target.startsWith("http://") && !target.startsWith("https://")) {
-      if (target.includes(".") && !target.includes(" ")) {
-        target = "https://" + target;
-      } else {
-        target = `https://en.wikipedia.org/w/index.php?search=${encodeURIComponent(target)}`;
+    if (target.toLowerCase().endsWith(".apk")) {
+      launchApp("apk-installer");
+      pushNotification({ title: "APK Detected", body: "Opened APK Installer. Upload or select the .apk file to install.", app: "Connect Surf" });
+      return;
+    }
+
+    const looksLikeUrl = target.startsWith("http://") || target.startsWith("https://") || (/^[^\s]+\.[a-z]{2,}(\/.*)?$/i.test(target) && !target.includes(" "));
+    if (!looksLikeUrl) {
+      // Perform free web search
+      tab.url = `search://${searchEngine}?q=${encodeURIComponent(target)}`;
+      tab.title = `${target} — Search`;
+      tab.mode = "search";
+      if (pushHist) {
+        tab.history = tab.history.slice(0, tab.hIdx + 1);
+        tab.history.push(tab.url);
+        tab.hIdx = tab.history.length - 1;
       }
+      renderTabs();
+      await runSearch(tab, target);
+      return;
+    }
+
+    if (!target.startsWith("http://") && !target.startsWith("https://")) {
+      target = "https://" + target;
     }
 
     tab.url = target;
@@ -147,7 +174,6 @@ export function mountWebBrowser(container, _winObj, launchArgs = {}) {
       tab.hIdx = tab.history.length - 1;
     }
 
-    // Default to reader mode for sites known to block iframes, or frame with quick switch
     tab.mode = "reader";
     renderTabs();
     await fetchReader(tab);
@@ -155,6 +181,17 @@ export function mountWebBrowser(container, _winObj, launchArgs = {}) {
       method: "POST",
       body: JSON.stringify({ url: target, title: tab.title }),
     }).catch(() => {});
+  }
+
+  async function runSearch(tab, query) {
+    viewport.innerHTML = `<div class="p-4 text-secondary small">Searching "${query}" via ${searchEngine === "ddg" ? "DuckDuckGo" : "Wikipedia"}...</div>`;
+    try {
+      const data = await apiRequest(`/api/browser/search?q=${encodeURIComponent(query)}&engine=${searchEngine}`);
+      tab.searchData = data;
+    } catch (err) {
+      tab.searchData = { error: err.message, results: [] };
+    }
+    renderViewport();
   }
 
   async function fetchReader(tab) {
@@ -173,15 +210,19 @@ export function mountWebBrowser(container, _winObj, launchArgs = {}) {
 
   function renderViewport() {
     const tab = activeTab();
-    urlInput.value = tab.url === "connect://home" ? "" : tab.url;
-    modeBtn.textContent = tab.mode === "frame" ? "Switch to Reader" : "Try Live Frame";
+    urlInput.value = tab.url === "connect://home" ? "" : tab.url.startsWith("search://") ? decodeURIComponent(tab.url.split("?q=")[1] || "") : tab.url;
+    modeBtn.textContent = tab.mode === "frame" ? "Reader" : "Live Frame";
 
     if (tab.mode === "home") {
       viewport.innerHTML = `
-        <div class="p-4 mx-auto" style="max-width:720px">
+        <div class="p-4 mx-auto" style="max-width:740px">
           <div class="text-center my-4">
             <h3 class="fw-bold mb-1">Connect Surf</h3>
-            <p class="text-secondary small">Fast, private web browsing inside CONNECT OS with Live Frame &amp; Reader Mode</p>
+            <p class="text-secondary small mb-3">Private free web search powered by DuckDuckGo &amp; Wikipedia</p>
+            <form id="wb-home-search" class="d-flex gap-2 mx-auto" style="max-width:520px">
+              <input type="text" id="wb-home-q" class="form-control cos-input" placeholder="Search the web for anything..." />
+              <button type="submit" class="cos-btn-primary px-4">Search</button>
+            </form>
           </div>
           <div class="row g-3 mb-4">
             ${bookmarks
@@ -215,8 +256,50 @@ export function mountWebBrowser(container, _winObj, launchArgs = {}) {
           </div>
         </div>
       `;
+      viewport.querySelector("#wb-home-search").onsubmit = (e) => {
+        e.preventDefault();
+        navigate(viewport.querySelector("#wb-home-q").value);
+      };
       viewport.querySelectorAll("[data-go]").forEach((el) => {
         el.onclick = () => navigate(el.dataset.go);
+      });
+      return;
+    }
+
+    if (tab.mode === "search") {
+      const sd = tab.searchData || {};
+      const results = sd.results || [];
+      viewport.innerHTML = `
+        <div class="p-4 mx-auto" style="max-width:780px">
+          <div class="small text-secondary mb-3">Results for <strong>"${sd.query || ""}"</strong> (${sd.engine === "wiki" ? "Wikipedia" : "DuckDuckGo"})</div>
+          ${
+            sd.instant
+              ? `<div class="settings-group border-primary">
+                  <div class="small text-uppercase fw-bold" style="color:var(--accent)">Instant Answer &bull; ${sd.instant.source}</div>
+                  <h5 class="fw-bold mt-1 mb-1">${sd.instant.heading}</h5>
+                  <p class="small mb-2">${sd.instant.text}</p>
+                  ${sd.instant.url ? `<button class="cos-btn-ghost" data-surl="${sd.instant.url}">Read Full Source</button>` : ""}
+                </div>`
+              : ""
+          }
+          ${
+            results.length === 0
+              ? `<div class="settings-group small text-secondary">No search results returned. Try switching search engine or entering a direct URL.</div>`
+              : results
+                  .map(
+                    (r) => `
+                <div class="settings-group mb-2">
+                  <div class="fw-bold" style="color:var(--accent);cursor:pointer" data-surl="${r.url}">${r.title}</div>
+                  <div class="small text-success text-truncate mb-1">${r.url}</div>
+                  <div class="small text-secondary">${r.snippet || ""}</div>
+                </div>`
+                  )
+                  .join("")
+          }
+        </div>
+      `;
+      viewport.querySelectorAll("[data-surl]").forEach((el) => {
+        el.onclick = () => navigate(el.dataset.surl);
       });
       return;
     }
@@ -225,7 +308,7 @@ export function mountWebBrowser(container, _winObj, launchArgs = {}) {
       viewport.innerHTML = `
         <div class="h-100 d-flex flex-column">
           <div class="px-3 py-1 small text-secondary bg-dark bg-opacity-25 d-flex justify-content-between">
-            <span>Live iframe mode (some sites block embedding via X-Frame-Options; use Reader Mode if blank)</span>
+            <span>Live iframe mode (switch to Reader if site blocks embedding)</span>
             <a href="${tab.url}" target="_blank" rel="noopener" style="color:var(--accent)">Open External Tab &nearr;</a>
           </div>
           <iframe class="browser-frame flex-1" src="${tab.url}" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
@@ -233,7 +316,6 @@ export function mountWebBrowser(container, _winObj, launchArgs = {}) {
       return;
     }
 
-    // Reader mode
     const d = tab.readerData;
     if (!d) {
       viewport.innerHTML = `<div class="p-4 text-secondary small">Loading...</div>`;
@@ -281,40 +363,55 @@ export function mountWebBrowser(container, _winObj, launchArgs = {}) {
     });
   }
 
+  container.querySelector("#wb-engine-sel").onchange = (e) => {
+    searchEngine = e.target.value;
+  };
   container.querySelector("#wb-url-form").onsubmit = (e) => {
     e.preventDefault();
     navigate(urlInput.value);
   };
   container.querySelector("#wb-home").onclick = () => navigate("connect://home");
+  container.querySelector("#wb-apk-btn").onclick = () => launchApp("apk-installer");
   container.querySelector("#wb-reload").onclick = () => {
     const tab = activeTab();
     if (tab.mode === "reader") fetchReader(tab);
+    else if (tab.mode === "search") runSearch(tab, urlInput.value);
     else renderViewport();
   };
   container.querySelector("#wb-back").onclick = () => {
     const tab = activeTab();
     if (tab.hIdx > 0) {
       tab.hIdx--;
-      navigate(tab.history[tab.hIdx], false);
+      const prev = tab.history[tab.hIdx];
+      if (prev.startsWith("search://")) {
+        navigate(decodeURIComponent(prev.split("?q=")[1] || ""), false);
+      } else {
+        navigate(prev, false);
+      }
     }
   };
   container.querySelector("#wb-fwd").onclick = () => {
     const tab = activeTab();
     if (tab.hIdx < tab.history.length - 1) {
       tab.hIdx++;
-      navigate(tab.history[tab.hIdx], false);
+      const next = tab.history[tab.hIdx];
+      if (next.startsWith("search://")) {
+        navigate(decodeURIComponent(next.split("?q=")[1] || ""), false);
+      } else {
+        navigate(next, false);
+      }
     }
   };
   modeBtn.onclick = () => {
     const tab = activeTab();
-    if (tab.url === "connect://home") return;
+    if (tab.url === "connect://home" || tab.mode === "search") return;
     tab.mode = tab.mode === "frame" ? "reader" : "frame";
     if (tab.mode === "reader" && !tab.readerData) fetchReader(tab);
     else renderViewport();
   };
   container.querySelector("#wb-bookmark-btn").onclick = async () => {
     const tab = activeTab();
-    if (tab.url === "connect://home") return;
+    if (tab.url === "connect://home" || tab.url.startsWith("search://")) return;
     const res = await apiRequest("/api/browser/bookmarks", {
       method: "POST",
       body: JSON.stringify({ title: tab.title, url: tab.url }),

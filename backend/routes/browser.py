@@ -95,6 +95,106 @@ def push_history():
     return jsonify({"ok": True}), 200
 
 
+@browser_bp.route("/search", methods=["GET"])
+@token_required
+def search_web():
+    """Search the web using free, no-key search APIs (DuckDuckGo + Wikipedia)."""
+    q = (request.args.get("q") or "").strip()
+    engine = (request.args.get("engine") or "ddg").lower()
+    if not q:
+        return jsonify({"results": [], "instant": None}), 200
+
+    results = []
+    instant = None
+
+    # Instant Answer from DuckDuckGo JSON API (free, no key)
+    try:
+        ia = requests.get(
+            "https://api.duckduckgo.com/",
+            params={"q": q, "format": "json", "no_html": 1, "skip_disambig": 1},
+            timeout=6,
+            headers={"User-Agent": "CONNECT-OS/2.4"},
+        ).json()
+        if ia.get("AbstractText"):
+            instant = {
+                "heading": ia.get("Heading") or q,
+                "text": ia.get("AbstractText"),
+                "url": ia.get("AbstractURL"),
+                "source": ia.get("AbstractSource") or "DuckDuckGo",
+            }
+        for topic in ia.get("RelatedTopics", [])[:6]:
+            if isinstance(topic, dict) and topic.get("FirstURL") and topic.get("Text"):
+                results.append({
+                    "title": topic["Text"].split(" - ")[0][:90],
+                    "url": topic["FirstURL"],
+                    "snippet": topic["Text"][:180],
+                    "source": "DuckDuckGo",
+                })
+    except Exception:
+        pass
+
+    # DuckDuckGo HTML search results if engine is ddg
+    if engine == "ddg":
+        try:
+            resp = requests.get(
+                "https://html.duckduckgo.com/html/",
+                params={"q": q},
+                timeout=8,
+                headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"},
+            )
+            soup = BeautifulSoup(resp.text, "html.parser")
+            for res in soup.select(".result")[:10]:
+                a = res.select_one(".result__a")
+                snip = res.select_one(".result__snippet")
+                if not a:
+                    continue
+                href = a.get("href", "")
+                if "uddg=" in href:
+                    from urllib.parse import parse_qs
+                    qs = parse_qs(urlparse(href).query)
+                    href = qs.get("uddg", [href])[0]
+                if href.startswith("http"):
+                    results.append({
+                        "title": a.get_text(" ", strip=True)[:110],
+                        "url": href,
+                        "snippet": snip.get_text(" ", strip=True)[:220] if snip else "",
+                        "source": "DuckDuckGo Web",
+                    })
+        except Exception:
+            pass
+
+    # Wikipedia Search API (always works as rich fallback or primary when engine == wiki)
+    if engine == "wiki" or len(results) < 3:
+        try:
+            wresp = requests.get(
+                "https://en.wikipedia.org/w/api.php",
+                params={"action": "query", "list": "search", "srsearch": q, "format": "json", "srlimit": 8},
+                timeout=7,
+                headers={"User-Agent": "CONNECT-OS/2.4"},
+            ).json()
+            for item in wresp.get("query", {}).get("search", []):
+                title = item.get("title", "")
+                clean_snip = BeautifulSoup(item.get("snippet", ""), "html.parser").get_text(" ", strip=True)
+                results.append({
+                    "title": f"{title} - Wikipedia",
+                    "url": f"https://en.wikipedia.org/wiki/{title.replace(' ', '_')}",
+                    "snippet": clean_snip[:200],
+                    "source": "Wikipedia",
+                })
+        except Exception:
+            pass
+
+    # Deduplicate by URL
+    seen = set()
+    deduped = []
+    for r in results:
+        if r["url"] not in seen:
+            seen.add(r["url"])
+            deduped.append(r)
+
+    return jsonify({"query": q, "engine": engine, "instant": instant, "results": deduped[:15]}), 200
+
+
 @browser_bp.route("/fetch", methods=["GET"])
 @token_required
 def fetch_reader_page():

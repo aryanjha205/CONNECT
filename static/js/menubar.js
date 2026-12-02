@@ -129,14 +129,14 @@ export function closeAllPopovers() {
 function _renderConnectMenu(drop, { onLock, onLogout, onReplayBoot }) {
   drop.innerHTML = "";
   const items = [
-    { label: "About CONNECT OS", action: showAboutModal },
+    { label: "About This Mac", action: showAboutModal },
     { divider: true },
     { label: "System Settings...", action: () => launchApp("settings") },
-    { label: "Connect Store...", action: () => launchApp("app-store") },
-    { label: "Task Manager...", action: () => launchApp("task-manager") },
+    { label: "App Store...", action: () => launchApp("app-store") },
+    { label: "Activity Monitor...", action: () => launchApp("task-manager") },
     { divider: true },
     { label: "Virtual Desktops", action: toggleSpacesOverlay },
-    { label: "Replay Boot Animation", action: onReplayBoot },
+    { label: "Restart...", action: onReplayBoot },
     { divider: true },
     { label: "Lock Screen", shortcut: "Alt+L", action: onLock },
     { label: `Log Out ${osState.user?.username || ""}...`, action: onLogout },

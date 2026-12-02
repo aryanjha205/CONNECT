@@ -63,6 +63,7 @@ def _ensure_indexes(db):
         db.alarms.create_index([("user_id", ASCENDING)])
         db.ai_chats.create_index([("user_id", ASCENDING), ("updated_at", DESCENDING)])
         db.browser_data.create_index([("user_id", ASCENDING)], unique=True)
+        db.installed_apks.create_index([("user_id", ASCENDING), ("package_name", ASCENDING)], unique=True)
         db.token_blocklist.create_index([("jti", ASCENDING)], unique=True)
         db.token_blocklist.create_index([("expires_at", ASCENDING)], expireAfterSeconds=0)
     except PyMongoError as exc:

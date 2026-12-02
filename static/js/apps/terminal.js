@@ -32,14 +32,14 @@ export function mountTerminal(container) {
   }
 
   function updatePrompt() {
-    promptEl.textContent = `${osState.user?.username || "user"}@connect:${cwdPath}$`;
+    promptEl.textContent = `${osState.user?.username || "user"}@Mac:${cwdPath}$`;
   }
 
   function childrenOf(folderId) {
     return osState.filesCache.filter((f) => !f.is_trashed && f.parent_id === folderId);
   }
 
-  print("CONNECT OS Shell v2.4.0 — Cloud Virtual Filesystem Ready");
+  print("macOS Terminal — Cloud Virtual Filesystem Ready");
   print("Type 'help' for available commands.\n");
 
   const COMMANDS = {
@@ -77,12 +77,24 @@ export function mountTerminal(container) {
     neofetch: () => {
       print(
         [
-          "   _____ ____  _   _ _   _ ______ _____ _______ ",
-          "  / ____/ __ \\| \\ | | \\ | |  ____/ ____|__   __|",
-          " | |   | |  | |  \\| |  \\| | |__ | |       | |   ",
-          " | |___| |__| | |\\  | |\\  | |___| |____   | |   ",
-          "  \\_____\\____/|_| \\_|_| \\_|______\\_____|  |_|   ",
-          `  OS:       CONNECT OS 2.4.0 (WebCore)`,
+          "                    'c.          ",
+          "                 ,xNMM.          ",
+          "               .OMMMMo           ",
+          "               OMMM0,            ",
+          "     .;loddo:' loolloddol;.      ",
+          "   cKMMMMMMMMMMNWMMMMMMMMMM0:    ",
+          " .KMMMMMMMMMMMMMMMMMMMMMMMWd.    ",
+          " XMMMMMMMMMMMMMMMMMMMMMMMX.      ",
+          ";MMMMMMMMMMMMMMMMMMMMMMMM:       ",
+          ":MMMMMMMMMMMMMMMMMMMMMMMM:       ",
+          ".MMMMMMMMMMMMMMMMMMMMMMMMX.      ",
+          " kMMMMMMMMMMMMMMMMMMMMMMMMWd.    ",
+          " .XMMMMMMMMMMMMMMMMMMMMMMMMMMk   ",
+          "  .XMMMMMMMMMMMMMMMMMMMMMMMMK.   ",
+          "    kMMMMMMMMMMMMMMMMMMMMMMd     ",
+          "     ;KMMMMMMMWXXWMMMMMMMk.      ",
+          "       .cooc,.    .,coo:.        ",
+          `  OS:       macOS 15.2 (WebCore)`,
           `  User:     ${osState.user?.display_name || "Explorer"}`,
           `  Backend:  Python Flask + MongoDB Atlas`,
           `  Theme:    ${osState.preferences.theme} (${osState.preferences.accent_color})`,

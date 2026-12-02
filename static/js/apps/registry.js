@@ -18,7 +18,10 @@ import { mountAppStore } from "./app-store.js";
 import { mountSettings } from "./settings.js";
 import { mountTaskManager } from "./task-manager.js";
 import { mountMiniApp } from "./mini-apps.js";
+import { mountApkInstaller } from "./apk-installer.js";
+import { mountGamesArcade } from "./games-arcade.js";
 import { toggleLaunchpad } from "../desktop.js";
+import { osState } from "../state.js";
 
 const ICON_FINDER = `<svg viewBox="0 0 64 64"><defs><linearGradient id="fL" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#5ac8fa"/><stop offset="100%" stop-color="#007aff"/></linearGradient><linearGradient id="fR" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f8fafc"/><stop offset="100%" stop-color="#dbeafe"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#fR)"/><path d="M0 15A15 15 0 0115 0h19c-4 14-5 24-3 34h7l-4 30H15A15 15 0 010 49z" fill="url(#fL)"/><rect x="19" y="20" width="4" height="8" rx="2" fill="#1e293b"/><rect x="41" y="20" width="4" height="8" rx="2" fill="#1e293b"/><path d="M18 43c6 6 22 6 28 0" fill="none" stroke="#1e293b" stroke-width="3.2" stroke-linecap="round"/></svg>`;
 
@@ -51,6 +54,10 @@ const ICON_TERMINAL = `<svg viewBox="0 0 64 64"><rect width="64" height="64" rx=
 const ICON_SETTINGS = `<svg viewBox="0 0 64 64"><defs><linearGradient id="sgG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#64748b"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#sgG)"/><circle cx="32" cy="32" r="18" fill="none" stroke="#1e293b" stroke-width="6" stroke-dasharray="6 4"/><circle cx="32" cy="32" r="9" fill="none" stroke="#1e293b" stroke-width="4"/><circle cx="32" cy="32" r="3.5" fill="#1e293b"/></svg>`;
 
 const ICON_TASKMGR = `<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#0f172a"/><polyline points="10,36 21,36 27,18 35,46 42,28 47,36 54,36" fill="none" stroke="#34d399" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+const ICON_ARCADE = `<svg viewBox="0 0 64 64"><defs><linearGradient id="arcG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f43f5e"/><stop offset="55%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#3b82f6"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#arcG)"/><rect x="14" y="22" width="36" height="22" rx="10" fill="#fff"/><path d="M23 29v8M19 33h8" stroke="#6366f1" stroke-width="3" stroke-linecap="round"/><circle cx="39" cy="30" r="2.3" fill="#f43f5e"/><circle cx="43" cy="35" r="2.3" fill="#10b981"/></svg>`;
+
+const ICON_APK = `<svg viewBox="0 0 64 64"><defs><linearGradient id="apkG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4ade80"/><stop offset="100%" stop-color="#16a34a"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#apkG)"/><path d="M22 25h20a4 4 0 014 4v14a4 4 0 01-4 4H22a4 4 0 01-4-4V29a4 4 0 014-4z" fill="#fff"/><path d="M25 18l3 5M39 18l-3 5" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="27" cy="34" r="2" fill="#16a34a"/><circle cx="37" cy="34" r="2" fill="#16a34a"/></svg>`;
 
 const svgSimple = (bg, inner) =>
   `<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="${bg}"/>${inner}</svg>`;
@@ -261,6 +268,32 @@ export const CORE_APPS = [
     dock: false,
     mount: mountTaskManager,
   },
+  {
+    id: "games-arcade",
+    name: "Arcade",
+    tagline: "Free API games & classics",
+    keywords: "games arcade trivia snake 2048 freetogame",
+    color: "transparent",
+    iconSvg: ICON_ARCADE,
+    defaultWidth: 860,
+    defaultHeight: 550,
+    allowMultiple: false,
+    dock: true,
+    mount: mountGamesArcade,
+  },
+  {
+    id: "apk-installer",
+    name: "APK Installer",
+    tagline: "Install & inspect Android APKs",
+    keywords: "apk android installer package",
+    color: "transparent",
+    iconSvg: ICON_APK,
+    defaultWidth: 740,
+    defaultHeight: 500,
+    allowMultiple: false,
+    dock: false,
+    mount: mountApkInstaller,
+  },
 ];
 
 export const STORE_EXTRA_APPS = [
@@ -372,21 +405,110 @@ export const STORE_EXTRA_APPS = [
     allowMultiple: false,
     mount: (el, win) => mountMiniApp("json-studio", el, win),
   },
+  {
+    id: "trivia-quest",
+    name: "Trivia Quest",
+    tagline: "Open Trivia DB quiz",
+    keywords: "game trivia quiz",
+    color: "transparent",
+    iconSvg: svgSimple("#8b5cf6", '<text x="32" y="42" text-anchor="middle" font-size="30" font-weight="800" fill="#fff" font-family="sans-serif">?</text>'),
+    defaultWidth: 640,
+    defaultHeight: 480,
+    allowMultiple: false,
+    mount: (el, win) => mountMiniApp("trivia-quest", el, win),
+  },
+  {
+    id: "poke-memory",
+    name: "PokeMatch",
+    tagline: "Pokemon card match",
+    keywords: "game memory pokemon match",
+    color: "transparent",
+    iconSvg: svgSimple("#f43f5e", '<circle cx="32" cy="32" r="16" fill="#fff"/><path d="M16 32h32" stroke="#f43f5e" stroke-width="4"/><circle cx="32" cy="32" r="5" fill="#f43f5e"/>'),
+    defaultWidth: 560,
+    defaultHeight: 520,
+    allowMultiple: false,
+    mount: (el, win) => mountMiniApp("poke-memory", el, win),
+  },
+  {
+    id: "word-guess",
+    name: "Word Guess",
+    tagline: "5-letter word puzzle",
+    keywords: "game wordle word puzzle",
+    color: "transparent",
+    iconSvg: svgSimple("#10b981", '<text x="32" y="41" text-anchor="middle" font-size="26" font-weight="800" fill="#fff" font-family="sans-serif">W</text>'),
+    defaultWidth: 520,
+    defaultHeight: 520,
+    allowMultiple: false,
+    mount: (el, win) => mountMiniApp("word-guess", el, win),
+  },
+  {
+    id: "game-2048",
+    name: "2048 Classic",
+    tagline: "Tile sliding puzzle",
+    keywords: "game 2048 puzzle",
+    color: "transparent",
+    iconSvg: svgSimple("#f59e0b", '<text x="32" y="39" text-anchor="middle" font-size="18" font-weight="800" fill="#fff" font-family="sans-serif">2048</text>'),
+    defaultWidth: 460,
+    defaultHeight: 500,
+    allowMultiple: false,
+    mount: (el, win) => mountMiniApp("game-2048", el, win),
+  },
+  {
+    id: "neon-snake",
+    name: "Neon Snake",
+    tagline: "Classic Canvas arcade",
+    keywords: "game snake arcade",
+    color: "transparent",
+    iconSvg: svgSimple("#06b6d4", '<path d="M18 42h14V26h14" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="48" cy="26" r="4" fill="#f43f5e"/>'),
+    defaultWidth: 440,
+    defaultHeight: 460,
+    allowMultiple: false,
+    mount: (el, win) => mountMiniApp("neon-snake", el, win),
+  },
+  {
+    id: "minesweeper",
+    name: "Minesweeper",
+    tagline: "Classic minefield logic",
+    keywords: "game minesweeper logic",
+    color: "transparent",
+    iconSvg: svgSimple("#64748b", '<circle cx="32" cy="32" r="11" fill="#fff"/><path d="M32 14v36M14 32h36M19 19l26 26M45 19L19 45" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>'),
+    defaultWidth: 420,
+    defaultHeight: 460,
+    allowMultiple: false,
+    mount: (el, win) => mountMiniApp("minesweeper", el, win),
+  },
 ];
+
+function getApkAppDefs() {
+  return (osState.installedApks || []).map((a) => ({
+    id: `apk_${a.id}`,
+    name: a.app_name,
+    tagline: a.package_name,
+    keywords: `apk android ${a.app_name} ${a.package_name}`,
+    color: "transparent",
+    iconSvg: a.icon_data_url
+      ? `<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#1e293b"/><image href="${a.icon_data_url}" x="6" y="6" width="52" height="52"/></svg>`
+      : ICON_APK,
+    defaultWidth: 680,
+    defaultHeight: 480,
+    allowMultiple: false,
+    mount: (el, win) => mountApkInstaller(el, win, { apkId: a.id }),
+  }));
+}
 
 export function getAllApps(installedExtras = []) {
   const extras = STORE_EXTRA_APPS.filter((a) => installedExtras.includes(a.id));
-  return [...CORE_APPS.filter((a) => !a.isLauncherOnly), ...extras];
+  return [...CORE_APPS.filter((a) => !a.isLauncherOnly), ...extras, ...getApkAppDefs()];
 }
 
 export function getDockApps(installedExtras = []) {
   const core = CORE_APPS.filter((a) => a.dock);
   const extras = STORE_EXTRA_APPS.filter((a) => installedExtras.includes(a.id));
-  return [...core, ...extras];
+  return [...core, ...extras, ...getApkAppDefs()];
 }
 
 export function getAppDef(appId) {
-  return [...CORE_APPS, ...STORE_EXTRA_APPS].find((a) => a.id === appId) || null;
+  return [...CORE_APPS, ...STORE_EXTRA_APPS, ...getApkAppDefs()].find((a) => a.id === appId) || null;
 }
 
 export function launchApp(appId, args = {}) {

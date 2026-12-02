@@ -17,7 +17,7 @@ export function mountSettings(container, _winObj, launchArgs = {}) {
     <div class="app-split">
       <aside class="app-sidebar">
         <div class="app-sidebar-title">System Settings</div>
-        <button class="app-nav-btn ${activeTab === "profile" ? "active" : ""}" data-stab="profile">${SF.user(15)} <span>CONNECT ID</span></button>
+        <button class="app-nav-btn ${activeTab === "profile" ? "active" : ""}" data-stab="profile">${SF.user(15)} <span>Apple ID</span></button>
         <button class="app-nav-btn ${activeTab === "appearance" ? "active" : ""}" data-stab="appearance">${SF.sun(15)} <span>Appearance</span></button>
         <button class="app-nav-btn ${activeTab === "wallpaper" ? "active" : ""}" data-stab="wallpaper">${SF.photo(15)} <span>Wallpaper</span></button>
         <button class="app-nav-btn ${activeTab === "dock" ? "active" : ""}" data-stab="dock">${SF.layers(15)} <span>Desktop &amp; Dock</span></button>
@@ -235,9 +235,9 @@ export function mountSettings(container, _winObj, launchArgs = {}) {
       } catch {}
       body.innerHTML = `
         <div class="text-center mb-3">
-          <img src="/static/icons/connect-logo.svg" alt="CONNECT OS" width="64" height="64" class="mb-2" />
-          <h4 class="fw-bold m-0">CONNECT OS 2.4.0</h4>
-          <div class="small text-secondary">Horizon Web Desktop Edition</div>
+          <img src="/static/icons/connect-logo.svg" alt="macOS" width="64" height="64" class="mb-2" />
+          <h4 class="fw-bold m-0">macOS 15.2</h4>
+          <div class="small text-secondary">Mac Web Desktop Edition</div>
         </div>
         <div class="settings-group small">
           <div class="d-flex justify-content-between py-1"><span>MongoDB Storage Used</span><strong>${(stats.storage_bytes / 1024).toFixed(1)} KB / 100 MB</strong></div>

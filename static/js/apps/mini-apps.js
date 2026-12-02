@@ -6,8 +6,12 @@ import { osState, emit, pushNotification } from "../state.js";
 import { audioFX } from "../audio-fx.js";
 import { launchApp } from "./registry.js";
 import { SF } from "../sf-icons.js";
+import { mountSingleGame } from "./games-arcade.js";
 
 export function mountMiniApp(appId, container) {
+  if (["trivia-quest", "poke-memory", "word-guess", "game-2048", "neon-snake", "minesweeper"].includes(appId)) {
+    return mountSingleGame(appId, container);
+  }
   if (appId === "kanban-board") return mountKanban(container);
   if (appId === "sketch-pad") return mountSketch(container);
   if (appId === "pomodoro-focus") return mountPomodoro(container);

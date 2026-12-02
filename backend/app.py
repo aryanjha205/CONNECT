@@ -10,6 +10,9 @@ from backend.routes.calendar import calendar_bp
 from backend.routes.ai import ai_bp
 from backend.routes.browser import browser_bp
 from backend.routes.system import system_bp
+from backend.routes.apk import apk_bp
+from backend.routes.music import music_bp
+from backend.routes.games import games_bp
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -34,6 +37,9 @@ def create_app() -> Flask:
     app.register_blueprint(ai_bp)
     app.register_blueprint(browser_bp)
     app.register_blueprint(system_bp)
+    app.register_blueprint(apk_bp)
+    app.register_blueprint(music_bp)
+    app.register_blueprint(games_bp)
 
     @app.route("/")
     def index():

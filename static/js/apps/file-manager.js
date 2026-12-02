@@ -128,6 +128,7 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
     if (f.name.endsWith(".js")) return SF.macFile(size - 4, "JS", "#eab308");
     if (f.name.endsWith(".md")) return SF.macFile(size - 4, "MD", "#0ea5e9");
     if (f.name.endsWith(".txt")) return SF.macFile(size - 4, "TXT", "#64748b");
+    if (f.name.toLowerCase().endsWith(".apk")) return SF.macFile(size - 4, "APK", "#22c55e");
     return SF.macFile(size - 4, "FILE", "#475569");
   }
 
@@ -190,7 +191,8 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
       loadView();
       return;
     }
-    if (f.mime_type?.startsWith("image/")) launchApp("image-gallery", { fileId: f.id });
+    if (f.name.toLowerCase().endsWith(".apk")) launchApp("apk-installer", { fileId: f.id });
+    else if (f.mime_type?.startsWith("image/")) launchApp("image-gallery", { fileId: f.id });
     else if (f.mime_type?.startsWith("audio/")) launchApp("music-player", { fileId: f.id });
     else if (f.mime_type?.startsWith("video/")) launchApp("video-player", { fileId: f.id });
     else launchApp("text-editor", { fileId: f.id });
@@ -233,7 +235,7 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
         ${full.type === "folder" ? "Folder" : `${full.mime_type} &bull; ${formatSize(full.size)}`}
       </div>
       <div class="d-grid gap-2">
-        <button class="cos-btn-primary btn-sm" id="fm-act-open">${full.type === "folder" ? "Open Folder" : "Open"}</button>
+        <button class="cos-btn-primary btn-sm" id="fm-act-open">${full.type === "folder" ? "Open Folder" : full.name.toLowerCase().endsWith(".apk") ? "Install APK" : "Open"}</button>
         ${full.type === "file" ? `<button class="cos-btn-ghost" id="fm-act-dl">Download</button>` : ""}
         <button class="cos-btn-ghost" id="fm-act-star">${full.is_starred ? "Remove Star" : "Add Star"}</button>
         <button class="cos-btn-ghost" id="fm-act-rename">Rename</button>

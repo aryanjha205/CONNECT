@@ -19,6 +19,7 @@ export function mountAppStore(container) {
       <aside class="app-sidebar">
         <div class="app-sidebar-title">App Store</div>
         <button class="app-nav-btn active" data-cat="All">${SF.sparkles(15)} <span>Discover</span></button>
+        <button class="app-nav-btn" data-cat="Games">${SF.play(15)} <span>Games (Free API)</span></button>
         <button class="app-nav-btn" data-cat="Utilities">${SF.sun(15)} <span>Utilities</span></button>
         <button class="app-nav-btn" data-cat="News">${SF.news(15)} <span>News</span></button>
         <button class="app-nav-btn" data-cat="Reference">${SF.book(15)} <span>Reference</span></button>

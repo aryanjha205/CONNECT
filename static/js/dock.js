@@ -13,6 +13,7 @@ export function initDock() {
   on("windows:changed", renderDock);
   on("preferences:changed", renderDock);
   on("window:focused", renderDock);
+  on("apks:changed", renderDock);
 
   const dockBar = document.getElementById("dock-bar");
   if (!dockBar) return;
