@@ -6,7 +6,7 @@ import { osState, emit, pushNotification } from "../state.js";
 import { setWindowTitle } from "../window-manager.js";
 import { launchApp } from "./registry.js";
 import { SF } from "../sf-icons.js";
-import { promptOSModal, showContextMenu } from "../desktop.js";
+import { promptOSModal, showContextMenu, showSystemModal } from "../desktop.js";
 
 export function mountFileManager(container, winObj, launchArgs = {}) {
   let currentFolderId = launchArgs.folderId || "root";
@@ -55,6 +55,7 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
             </select>
             <button class="cos-btn-ghost" id="fm-new-folder">${SF.plus(13)} Folder</button>
             <button class="cos-btn-ghost" id="fm-new-file">${SF.doc(13)} File</button>
+            <button class="cos-btn-ghost text-danger hidden" id="fm-empty-trash">Empty Trash</button>
             <label class="cos-btn-primary m-0 d-inline-flex align-items-center gap-1" style="padding:4px 10px;font-size:0.78rem;cursor:pointer">
               ${SF.upload(13)} <span>Upload</span>
               <input type="file" id="fm-upload-input" class="d-none" multiple />
@@ -84,6 +85,9 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
   async function loadView() {
     listingEl.innerHTML = `<div class="text-secondary small p-3">Loading...</div>`;
     let url = `/api/files?sort=${sortBy}&order=${sortOrder}`;
+    const emptyBtn = container.querySelector("#fm-empty-trash");
+    if (emptyBtn) emptyBtn.classList.toggle("hidden", filterMode !== "trash");
+
     if (filterMode === "trash") {
       url += "&trashed=true";
       pathLabel.textContent = "Trash";
@@ -243,6 +247,8 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
         ${full.type === "file" ? `<button class="cos-btn-ghost" id="fm-act-dl">Download</button>` : ""}
         <button class="cos-btn-ghost" id="fm-act-star">${full.is_starred ? "Remove Star" : "Add Star"}</button>
         <button class="cos-btn-ghost" id="fm-act-rename">Rename</button>
+        ${full.type === "file" && !isTrash ? `<button class="cos-btn-ghost" id="fm-act-dup">Duplicate</button>` : ""}
+        ${!isTrash ? `<button class="cos-btn-ghost" id="fm-act-move">Move To...</button>` : ""}
         ${
           isTrash
             ? `<button class="cos-btn-ghost text-success" id="fm-act-restore">Put Back</button>
@@ -283,6 +289,59 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
       await refreshAllCache();
       await loadView();
       showPreview(full.id);
+    });
+    previewEl.querySelector("#fm-act-dup")?.addEventListener("click", async () => {
+      try {
+        await apiRequest("/api/files/file", {
+          method: "POST",
+          body: JSON.stringify({
+            name: full.name,
+            content: full.content || "",
+            is_base64: Boolean(full.is_base64),
+            mime_type: full.mime_type || "text/plain",
+            parent_id: full.parent_id || currentFolderId,
+          }),
+        });
+        await refreshAllCache();
+        await loadView();
+        pushNotification({ title: "Finder", body: `Duplicated ${full.name}.`, app: "Finder" });
+      } catch (err) {
+        pushNotification({ title: "Duplicate Failed", body: err.message, app: "Finder" });
+      }
+    });
+    previewEl.querySelector("#fm-act-move")?.addEventListener("click", () => {
+      const folders = (osState.filesCache || []).filter(
+        (f) => f.type === "folder" && !f.is_trashed && f.id !== full.id
+      );
+      showSystemModal(
+        `Move "${full.name}"`,
+        `
+          <div class="small text-secondary mb-2">Choose destination folder:</div>
+          <div class="d-grid gap-1" style="max-height:260px;overflow-y:auto">
+            <button type="button" class="cos-btn-ghost text-start" data-move-dest="root">${SF.home(14)} Home (root)</button>
+            ${folders
+              .map(
+                (f) => `<button type="button" class="cos-btn-ghost text-start" data-move-dest="${f.id}">${SF.macFolder(14)} ${f.name.replace(/</g, "&lt;")}</button>`
+              )
+              .join("")}
+          </div>
+        `
+      );
+      document.querySelectorAll("[data-move-dest]").forEach((btn) => {
+        btn.onclick = async () => {
+          const destId = btn.dataset.moveDest;
+          document.getElementById("os-modal-backdrop")?.classList.add("hidden");
+          await apiRequest(`/api/files/${full.id}`, {
+            method: "PUT",
+            body: JSON.stringify({ parent_id: destId }),
+          });
+          selectedId = null;
+          previewEl.classList.add("hidden");
+          await refreshAllCache();
+          await loadView();
+          pushNotification({ title: "Finder", body: `Moved ${full.name}.`, app: "Finder" });
+        };
+      });
     });
     previewEl.querySelector("#fm-act-trash")?.addEventListener("click", async () => {
       await apiRequest(`/api/files/${full.id}`, { method: "DELETE" });
@@ -424,8 +483,8 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
       renderItems();
     }
   });
-  container.querySelector("#fm-upload-input").onchange = async (e) => {
-    const files = Array.from(e.target.files || []);
+  async function uploadFilesList(files) {
+    if (!files.length) return;
     for (const file of files) {
       const fd = new FormData();
       fd.append("file", file);
@@ -437,10 +496,79 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
         pushNotification({ title: "Upload Failed", body: err.message, app: "Finder" });
       }
     }
+    await refreshAllCache();
+    loadView();
+  }
+
+  container.querySelector("#fm-upload-input").onchange = async (e) => {
+    const files = Array.from(e.target.files || []);
     e.target.value = "";
+    await uploadFilesList(files);
+  };
+
+  listingEl.addEventListener("dragover", (e) => {
+    if (e.dataTransfer?.types?.includes("Files")) {
+      e.preventDefault();
+      listingEl.style.outline = "2px dashed var(--accent)";
+      listingEl.style.outlineOffset = "-6px";
+    }
+  });
+  listingEl.addEventListener("dragleave", () => {
+    listingEl.style.outline = "";
+    listingEl.style.outlineOffset = "";
+  });
+  listingEl.addEventListener("drop", async (e) => {
+    listingEl.style.outline = "";
+    listingEl.style.outlineOffset = "";
+    const files = Array.from(e.dataTransfer?.files || []);
+    if (files.length) {
+      e.preventDefault();
+      await uploadFilesList(files);
+    }
+  });
+
+  container.querySelector("#fm-empty-trash").onclick = async () => {
+    for (const item of items) {
+      await apiRequest(`/api/files/${item.id}?permanent=true`, { method: "DELETE" }).catch(() => {});
+    }
+    selectedId = null;
+    previewEl.classList.add("hidden");
     await refreshAllCache();
     loadView();
   };
 
+  // Finder Quick Look (Spacebar on selected file)
+  const onQuickLookKey = async (e) => {
+    if (e.code === "Space" && selectedId && osState.activeWindowId === winObj.id && !e.target.closest("input, textarea")) {
+      e.preventDefault();
+      const item = items.find((x) => x.id === selectedId);
+      if (!item) return;
+      let full = item;
+      if (item.type === "file") {
+        try {
+          const res = await apiRequest(`/api/files/${item.id}`);
+          full = res.file || item;
+        } catch {}
+      }
+      let html = "";
+      if (full.type === "folder") html = `<div class="text-center py-4">${SF.macFolder(84)}<div class="mt-2 small text-secondary">Folder</div></div>`;
+      else if (full.mime_type?.startsWith("image/")) {
+        const src = full.mime_type === "image/svg+xml" && !full.is_base64 ? `data:image/svg+xml;utf8,${encodeURIComponent(full.content || "")}` : `data:${full.mime_type};base64,${full.content || ""}`;
+        html = `<div class="text-center"><img src="${src}" class="img-fluid rounded" style="max-height:360px" /></div>`;
+      } else if (full.mime_type?.startsWith("audio/")) {
+        html = `<audio controls class="w-100" src="data:${full.mime_type};base64,${full.content || ""}"></audio>`;
+      } else if (full.mime_type?.startsWith("video/")) {
+        html = `<video controls class="w-100 rounded" style="max-height:340px" src="data:${full.mime_type};base64,${full.content || ""}"></video>`;
+      } else if (!full.is_base64) {
+        html = `<pre class="p-3 rounded small m-0" style="background:var(--surface-input);max-height:340px;overflow:auto">${(full.content || "(empty)").replace(/</g, "&lt;")}</pre>`;
+      } else {
+        html = `<div class="text-center py-4">${fileGraphic(full, 72)}<div class="mt-2 small text-secondary">${full.mime_type} &bull; ${formatSize(full.size)}</div></div>`;
+      }
+      showSystemModal(`Quick Look — ${full.name}`, html);
+    }
+  };
+  document.addEventListener("keydown", onQuickLookKey);
+
   refreshAllCache().then(loadView);
+  return () => document.removeEventListener("keydown", onQuickLookKey);
 }

@@ -61,6 +61,7 @@ def _ensure_indexes(db):
         db.notes.create_index([("user_id", ASCENDING), ("updated_at", DESCENDING)])
         db.events.create_index([("user_id", ASCENDING), ("date", ASCENDING)])
         db.alarms.create_index([("user_id", ASCENDING)])
+        db.reminders.create_index([("user_id", ASCENDING), ("completed", ASCENDING)])
         db.ai_chats.create_index([("user_id", ASCENDING), ("updated_at", DESCENDING)])
         db.browser_data.create_index([("user_id", ASCENDING)], unique=True)
         db.installed_apks.create_index([("user_id", ASCENDING), ("package_name", ASCENDING)], unique=True)
@@ -77,6 +78,10 @@ DEFAULT_PREFERENCES = {
     "custom_wallpaper": "",
     "glass_opacity": 0.72,
     "reduced_motion": False,
+    "reduce_transparency": False,
+    "high_contrast": False,
+    "font_scale": 100,
+    "auto_lock_minutes": 0,
     "brightness": 100,
     "night_shift": False,
     "volume": 75,

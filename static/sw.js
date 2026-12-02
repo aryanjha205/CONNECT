@@ -1,4 +1,4 @@
-const CACHE_NAME = "connect-os-v1.8.0";
+const CACHE_NAME = "connect-os-v2.1.0";
 const APP_SHELL_URLS = [
   "/",
   "/manifest.webmanifest",
@@ -38,7 +38,11 @@ const APP_SHELL_URLS = [
   "/static/js/apps/task-manager.js",
   "/static/js/apps/mini-apps.js",
   "/static/js/apps/apk-installer.js",
-  "/static/js/apps/games-arcade.js"
+  "/static/js/apps/games-arcade.js",
+  "/static/js/apps/stickies.js",
+  "/static/js/apps/voice-memos.js",
+  "/static/js/apps/reminders.js",
+  "/static/js/apps/console.js"
 ];
 
 self.addEventListener("install", (event) => {

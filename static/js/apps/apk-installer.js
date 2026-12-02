@@ -3,12 +3,14 @@
  */
 import { apiRequest } from "../api.js";
 import { osState, emit, pushNotification } from "../state.js";
+import { launchApp } from "./registry.js";
 import { SF } from "../sf-icons.js";
 
 export function mountApkInstaller(container, winObj, launchArgs = {}) {
   let inspectedApk = null;
   let pendingFileObj = null;
   let pendingFileId = launchArgs.fileId || null;
+  let selectedApkId = launchArgs.apkId || null;
   let installedApks = osState.installedApks || [];
 
   container.innerHTML = `
@@ -104,37 +106,104 @@ export function mountApkInstaller(container, winObj, launchArgs = {}) {
     tabInstalledBtn.classList.toggle("active", mode === "installed");
 
     if (mode === "installed") {
+      if (selectedApkId) {
+        const app = installedApks.find((x) => x.id === selectedApkId);
+        if (app) {
+          const iconSrc = app.icon_data_url || app.icon_url || "";
+          body.innerHTML = `
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <button class="cos-btn-ghost btn-sm" id="apk-back-list">${SF.back(13)} All Installed APKs</button>
+              <button class="cos-btn-ghost btn-sm" id="apk-open-store">Browse App Store APKs</button>
+            </div>
+            <div class="settings-group">
+              <div class="d-flex align-items-center gap-3 flex-wrap mb-3">
+                ${
+                  iconSrc
+                    ? `<img src="${iconSrc}" width="68" height="68" class="rounded-4" style="object-fit:cover;box-shadow:0 6px 16px rgba(0,0,0,0.3)" alt="${app.app_name}" />`
+                    : `<div class="rounded-4 d-flex align-items-center justify-content-center text-white fw-bold" style="width:68px;height:68px;background:linear-gradient(135deg,#22c55e,#16a34a)">APK</div>`
+                }
+                <div class="flex-grow-1 min-w-0">
+                  <h5 class="fw-bold mb-1">${app.app_name}</h5>
+                  <div class="small text-secondary">${app.package_name} &bull; v${app.version || "1.0"}</div>
+                  <div class="small text-secondary">${app.source || "Local APK"} &bull; ${((app.size || 0) / (1024 * 1024) >= 1 ? `${(app.size / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round((app.size || 0) / 1024))} KB`)}</div>
+                </div>
+              </div>
+              ${app.summary ? `<p class="small text-secondary mb-3">${app.summary}</p>` : ""}
+              <div class="d-flex gap-2 flex-wrap">
+                ${app.apk_url && app.apk_url.startsWith("http") ? `<a class="cos-btn-primary btn-sm text-decoration-none" href="${app.apk_url}" target="_blank" rel="noopener">Download .apk File</a>` : ""}
+                ${app.page_url ? `<button class="cos-btn-ghost btn-sm" id="apk-open-web">Open in Safari</button>` : ""}
+                <button class="cos-btn-ghost btn-sm text-danger" id="apk-detail-del">Uninstall Package</button>
+              </div>
+            </div>
+            <div class="settings-group">
+              <div class="fw-bold small mb-2">Android Permissions (${(app.permissions || []).length})</div>
+              <div class="d-flex flex-wrap gap-1">
+                ${(app.permissions || []).length ? app.permissions.map((p) => `<span class="badge bg-primary bg-opacity-75">${p}</span>`).join("") : `<span class="small text-secondary">No permissions declared</span>`}
+              </div>
+            </div>
+            <div class="settings-group">
+              <div class="fw-bold small mb-2">Manifest &amp; Archive Contents</div>
+              <pre class="small mb-0" style="max-height:150px;overflow:auto">${(app.sample_entries || []).join("\n")}</pre>
+            </div>
+          `;
+          body.querySelector("#apk-back-list").onclick = () => {
+            selectedApkId = null;
+            render();
+          };
+          body.querySelector("#apk-open-store").onclick = () => launchApp("app-store");
+          body.querySelector("#apk-open-web")?.addEventListener("click", () => launchApp("web-browser", { url: app.page_url }));
+          body.querySelector("#apk-detail-del").onclick = async () => {
+            await apiRequest(`/api/apk/${app.id}`, { method: "DELETE" });
+            selectedApkId = null;
+            await refreshInstalled();
+            render();
+          };
+          return;
+        }
+      }
       if (installedApks.length === 0) {
-        body.innerHTML = `<div class="text-center text-secondary py-5 small">No APK packages installed yet. Upload a .apk file, paste an .apk URL, or click "Try Sample .apk".</div>`;
+        body.innerHTML = `<div class="text-center text-secondary py-5 small">No APK packages installed yet. Open <strong>App Store &rarr; Android APKs</strong>, upload a .apk file, paste an .apk URL, or click "Try Sample .apk".</div>`;
         return;
       }
       body.innerHTML = installedApks
         .map(
-          (a) => `
+          (a) => {
+            const iconSrc = a.icon_data_url || a.icon_url || "";
+            return `
         <div class="settings-group mb-2">
           <div class="d-flex justify-content-between align-items-center gap-3">
             <div class="d-flex align-items-center gap-3 min-w-0">
               ${
-                a.icon_data_url
-                  ? `<img src="${a.icon_data_url}" width="46" height="46" class="rounded-3" alt="${a.app_name}" />`
+                iconSrc
+                  ? `<img src="${iconSrc}" width="46" height="46" class="rounded-3" style="object-fit:cover" alt="${a.app_name}" />`
                   : `<div class="rounded-3 d-flex align-items-center justify-content-center text-white fw-bold" style="width:46px;height:46px;background:linear-gradient(135deg,#22c55e,#16a34a)">APK</div>`
               }
               <div class="min-w-0">
                 <div class="fw-bold text-truncate">${a.app_name}</div>
-                <div class="small text-secondary text-truncate">${a.package_name} &bull; ${(a.size / 1024).toFixed(1)} KB</div>
+                <div class="small text-secondary text-truncate">${a.package_name} &bull; ${a.source || "APK"} &bull; v${a.version || "1.0"}</div>
               </div>
             </div>
-            <button class="cos-btn-ghost text-danger flex-shrink-0" data-apk-del="${a.id}">Uninstall</button>
+            <div class="d-flex gap-2 flex-shrink-0">
+              <button class="cos-btn-ghost" data-apk-open-detail="${a.id}">Inspect</button>
+              <button class="cos-btn-ghost text-danger" data-apk-del="${a.id}">Uninstall</button>
+            </div>
           </div>
           ${
             a.permissions?.length
               ? `<div class="mt-2 d-flex flex-wrap gap-1">${a.permissions.slice(0, 8).map((p) => `<span class="badge bg-secondary bg-opacity-50">${p}</span>`).join("")}</div>`
               : ""
           }
-        </div>`
+        </div>`;
+          }
         )
         .join("");
 
+      body.querySelectorAll("[data-apk-open-detail]").forEach((btn) => {
+        btn.onclick = () => {
+          selectedApkId = btn.dataset.apkOpenDetail;
+          render();
+        };
+      });
       body.querySelectorAll("[data-apk-del]").forEach((btn) => {
         btn.onclick = async () => {
           await apiRequest(`/api/apk/${btn.dataset.apkDel}`, { method: "DELETE" });
@@ -298,12 +367,17 @@ export function mountApkInstaller(container, winObj, launchArgs = {}) {
     render();
   };
   tabInstalledBtn.onclick = () => {
+    selectedApkId = null;
     mode = "installed";
     render();
   };
 
   winObj.onLaunchArgs = (args) => {
-    if (args.fileId) inspectFromCloudId(args.fileId);
+    if (args.apkId) {
+      selectedApkId = args.apkId;
+      mode = "installed";
+      refreshInstalled().then(render);
+    } else if (args.fileId) inspectFromCloudId(args.fileId);
     else if (args.apkUrl) inspectFromUrl(args.apkUrl);
   };
 

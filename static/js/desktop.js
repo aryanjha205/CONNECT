@@ -29,6 +29,9 @@ export function applyPreferencesToDOM() {
   document.body.classList.toggle("theme-light", p.theme === "light");
   document.body.classList.toggle("theme-dark", p.theme !== "light");
   document.body.classList.toggle("reduced-motion", Boolean(p.reduced_motion));
+  document.body.classList.toggle("reduce-transparency", Boolean(p.reduce_transparency));
+  document.body.classList.toggle("high-contrast", Boolean(p.high_contrast));
+  html.style.fontSize = `${Math.max(85, Math.min(130, Number(p.font_scale ?? 100)))}%`;
 
   const accent = p.accent_color || "#0A84FF";
   html.style.setProperty("--accent", accent);
@@ -475,7 +478,9 @@ export function showShortcutsModal() {
         <div class="d-flex justify-content-between py-1"><span>Lock Screen</span><kbd>Alt + L</kbd></div>
         <div class="d-flex justify-content-between py-1"><span>Close Active Window</span><kbd>Alt + W</kbd></div>
         <div class="d-flex justify-content-between py-1"><span>Minimize Active Window</span><kbd>Alt + M</kbd></div>
-        <div class="d-flex justify-content-between py-1"><span>Cycle Open Windows</span><kbd>Alt + Tab</kbd></div>
+        <div class="d-flex justify-content-between py-1"><span>Cycle App Switcher</span><kbd>Alt + Tab</kbd></div>
+        <div class="d-flex justify-content-between py-1"><span>Mission Control</span><kbd>Alt + &uarr;</kbd></div>
+        <div class="d-flex justify-content-between py-1"><span>Finder Quick Look</span><kbd>Space</kbd></div>
         <div class="d-flex justify-content-between py-1"><span>Snap Window Left / Right</span><kbd>Alt + &larr; / &rarr;</kbd></div>
         <div class="d-flex justify-content-between py-1"><span>Switch Virtual Desktop</span><kbd>Alt + 1 / 2 / 3</kbd></div>
       </div>
@@ -708,4 +713,95 @@ export function showClipboardModal() {
       }
     };
   });
+}
+
+export function startScreensaver() {
+  const overlay = document.getElementById("screensaver-overlay");
+  const canvas = document.getElementById("screensaver-canvas");
+  const timeEl = document.getElementById("ss-time");
+  const dateEl = document.getElementById("ss-date");
+  if (!overlay || !canvas) return;
+
+  overlay.classList.remove("hidden");
+  const ctx = canvas.getContext("2d");
+  const resize = () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  };
+  resize();
+
+  const stars = Array.from({ length: 140 }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    r: 0.8 + Math.random() * 2.2,
+    vx: (Math.random() - 0.5) * 0.45,
+    vy: -0.25 - Math.random() * 0.55,
+    hue: 195 + Math.random() * 90,
+  }));
+
+  let rafId = 0;
+  let t = 0;
+  const updateClock = () => {
+    const now = new Date();
+    if (timeEl) {
+      timeEl.textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+    if (dateEl) {
+      dateEl.textContent = now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+    }
+  };
+  updateClock();
+  const clockTimer = setInterval(updateClock, 1000);
+
+  const draw = () => {
+    t += 0.008;
+    const g = ctx.createRadialGradient(
+      canvas.width * (0.5 + 0.18 * Math.sin(t)),
+      canvas.height * (0.42 + 0.12 * Math.cos(t * 0.8)),
+      40,
+      canvas.width * 0.5,
+      canvas.height * 0.5,
+      Math.max(canvas.width, canvas.height) * 0.85
+    );
+    g.addColorStop(0, "rgba(18, 44, 88, 0.96)");
+    g.addColorStop(0.55, "rgba(10, 18, 42, 0.98)");
+    g.addColorStop(1, "rgba(3, 6, 16, 1)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    for (const s of stars) {
+      s.x += s.vx;
+      s.y += s.vy;
+      if (s.y < -4) {
+        s.y = canvas.height + 4;
+        s.x = Math.random() * canvas.width;
+      }
+      if (s.x < -4) s.x = canvas.width + 4;
+      if (s.x > canvas.width + 4) s.x = -4;
+      const alpha = 0.4 + 0.55 * Math.sin(t * 3 + s.x * 0.01);
+      ctx.fillStyle = `hsla(${s.hue}, 85%, 78%, ${Math.max(0.15, alpha)})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    rafId = requestAnimationFrame(draw);
+  };
+  rafId = requestAnimationFrame(draw);
+
+  const stop = () => {
+    cancelAnimationFrame(rafId);
+    clearInterval(clockTimer);
+    window.removeEventListener("resize", resize);
+    overlay.removeEventListener("click", stop);
+    overlay.removeEventListener("mousemove", stop);
+    document.removeEventListener("keydown", stop);
+    overlay.classList.add("hidden");
+  };
+
+  window.addEventListener("resize", resize);
+  setTimeout(() => {
+    overlay.addEventListener("click", stop);
+    overlay.addEventListener("mousemove", stop);
+    document.addEventListener("keydown", stop);
+  }, 450);
 }

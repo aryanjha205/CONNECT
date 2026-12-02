@@ -1,17 +1,62 @@
 /**
- * CONNECT OS — Global Keyboard Shortcuts
+ * CONNECT OS — Global Keyboard Shortcuts & macOS Alt+Tab App Switcher
  */
 import { osState } from "./state.js";
 import { openSpotlight } from "./spotlight.js";
+import { showMissionControl } from "./desktop.js";
 import {
   getActiveWindow,
   closeWindow,
   minimizeWindow,
-  focusWindow,
   snapWindow,
   switchSpace,
   restoreWindow,
+  focusWindow,
+  toggleShowDesktop,
 } from "./window-manager.js";
+
+let switcherActive = false;
+let switcherIdx = 0;
+
+function renderSwitcher() {
+  const overlay = document.getElementById("app-switcher-overlay");
+  if (!overlay) return;
+  const wins = osState.windows;
+  if (!switcherActive || wins.length === 0) {
+    overlay.classList.add("hidden");
+    return;
+  }
+  overlay.innerHTML = `
+    <div class="app-switcher-bar">
+      ${wins
+        .map(
+          (w, idx) => `
+        <div class="app-switcher-item ${idx === switcherIdx ? "active" : ""}" data-sw-idx="${idx}">
+          <div class="app-switcher-icon">${w.iconSvg}</div>
+          <div class="app-switcher-name">${w.title}</div>
+        </div>`
+        )
+        .join("")}
+    </div>
+  `;
+  overlay.classList.remove("hidden");
+  overlay.querySelectorAll("[data-sw-idx]").forEach((el) => {
+    el.onclick = () => {
+      switcherIdx = Number(el.dataset.swIdx);
+      commitSwitcher();
+    };
+  });
+}
+
+function commitSwitcher() {
+  const target = osState.windows[switcherIdx];
+  switcherActive = false;
+  renderSwitcher();
+  if (!target) return;
+  if (target.space !== osState.currentSpace) switchSpace(target.space);
+  if (target.minimized) restoreWindow(target.id);
+  else focusWindow(target.id);
+}
 
 export function initShortcuts({ onLock }) {
   document.addEventListener("keydown", (e) => {
@@ -28,6 +73,20 @@ export function initShortcuts({ onLock }) {
     if (e.altKey && e.key.toLowerCase() === "l") {
       e.preventDefault();
       onLock?.();
+      return;
+    }
+
+    // Mission Control: Alt+ArrowUp
+    if (e.altKey && e.key === "ArrowUp") {
+      e.preventDefault();
+      showMissionControl();
+      return;
+    }
+
+    // Show Desktop: Alt+D
+    if (e.altKey && e.key.toLowerCase() === "d") {
+      e.preventDefault();
+      toggleShowDesktop();
       return;
     }
 
@@ -66,13 +125,23 @@ export function initShortcuts({ onLock }) {
       return;
     }
 
-    // Cycle windows: Alt+Tab
+    // Visual App Switcher: Alt+Tab
     if (e.altKey && e.key === "Tab" && osState.windows.length > 0) {
       e.preventDefault();
-      const idx = osState.windows.findIndex((w) => w.id === osState.activeWindowId);
-      const next = osState.windows[(idx + 1) % osState.windows.length];
-      if (next.minimized) restoreWindow(next.id);
-      else focusWindow(next.id);
+      if (!switcherActive) {
+        switcherActive = true;
+        const curIdx = osState.windows.findIndex((w) => w.id === osState.activeWindowId);
+        switcherIdx = (curIdx + 1) % osState.windows.length;
+      } else {
+        switcherIdx = (switcherIdx + 1) % osState.windows.length;
+      }
+      renderSwitcher();
+    }
+  });
+
+  document.addEventListener("keyup", (e) => {
+    if (switcherActive && e.key === "Alt") {
+      commitSwitcher();
     }
   });
 }

@@ -72,6 +72,46 @@ body.reduced-motion * {
   transition-duration: 0.01ms !important;
 }
 
+body.reduce-transparency .glass-panel,
+body.reduce-transparency .glass-bar,
+body.reduce-transparency .os-window,
+body.reduce-transparency .dock-bar {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: var(--bg-base) !important;
+}
+
+body.high-contrast .os-window,
+body.high-contrast .glass-panel,
+body.high-contrast .settings-group {
+  border-color: rgba(255, 255, 255, 0.52) !important;
+}
+
+.screensaver-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  background: #020617;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: none;
+}
+
+.screensaver-overlay canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.screensaver-clock {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  pointer-events: none;
+}
+
 .hidden {
   display: none !important;
 }
@@ -947,6 +987,19 @@ html[data-theme="light"] .tray-btn:hover {
 .traffic-close { background: #ff5f57; }
 .traffic-min { background: #febc2e; }
 .traffic-max { background: #28c840; }
+
+.traffic-max-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.win-green-menu {
+  position: absolute;
+  top: 20px;
+  left: -4px;
+  min-width: 185px;
+  z-index: 30;
+}
 
 .win-title-center {
   position: absolute;

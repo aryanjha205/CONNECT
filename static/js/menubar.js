@@ -10,6 +10,9 @@ import {
   minimizeWindow,
   toggleMaximize,
   snapWindow,
+  toggleShowDesktop,
+  cascadeWindows,
+  tileAllWindows,
 } from "./window-manager.js";
 import {
   updatePreference,
@@ -20,6 +23,7 @@ import {
   showForceQuitModal,
   captureDesktopScreenshot,
   showClipboardModal,
+  startScreensaver,
 } from "./desktop.js";
 import { openSpotlight } from "./spotlight.js";
 import { SF } from "./sf-icons.js";
@@ -45,6 +49,27 @@ export function initMenuBar({ onLock, onLogout, onReplayBoot }) {
     e.stopPropagation();
     closeAllPopovers();
     openSpotlight();
+  });
+
+  document.getElementById("siri-tray-btn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    closeAllPopovers();
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SR) {
+      try {
+        const rec = new SR();
+        rec.lang = "en-US";
+        pushNotification({ title: "Siri Listening...", body: "Speak a command or question.", app: "Siri" });
+        rec.onresult = (ev) => {
+          const transcript = ev.results?.[0]?.[0]?.transcript;
+          if (transcript) launchApp("ai-assistant", { prompt: transcript });
+        };
+        rec.onerror = () => launchApp("ai-assistant");
+        rec.start();
+        return;
+      } catch {}
+    }
+    launchApp("ai-assistant");
   });
 
   document.getElementById("spaces-indicator-btn")?.addEventListener("click", (e) => {
@@ -146,6 +171,7 @@ function _renderConnectMenu(drop, { onLock, onLogout, onReplayBoot }) {
     { label: "Clipboard History", action: showClipboardModal },
     { divider: true },
     { label: "Force Quit Applications...", action: showForceQuitModal },
+    { label: "Start Screen Saver", action: startScreensaver },
     { label: "Restart...", action: onReplayBoot },
     { label: "Lock Screen", shortcut: "Alt+L", action: onLock },
     { label: `Log Out ${osState.user?.username || ""}...`, action: onLogout },
@@ -222,15 +248,21 @@ export function updateActiveAppMenus(win) {
     },
     {
       name: "Window",
-      items: win
-        ? [
-            { label: "Minimize", shortcut: "Alt+M", action: () => minimizeWindow(win.id) },
-            { label: "Zoom", action: () => toggleMaximize(win.id) },
-            { divider: true },
-            { label: "Tile Window to Left", shortcut: "Alt+Left", action: () => snapWindow(win.id, "left") },
-            { label: "Tile Window to Right", shortcut: "Alt+Right", action: () => snapWindow(win.id, "right") },
-          ]
-        : [{ label: "Activity Monitor", action: () => launchApp("task-manager") }],
+      items: [
+        ...(win
+          ? [
+              { label: "Minimize", shortcut: "Alt+M", action: () => minimizeWindow(win.id) },
+              { label: "Zoom", action: () => toggleMaximize(win.id) },
+              { label: "Tile Window to Left", shortcut: "Alt+Left", action: () => snapWindow(win.id, "left") },
+              { label: "Tile Window to Right", shortcut: "Alt+Right", action: () => snapWindow(win.id, "right") },
+              { divider: true },
+            ]
+          : []),
+        { label: "Cascade Windows", action: cascadeWindows },
+        { label: "Tile All Windows", action: tileAllWindows },
+        { label: "Show Desktop", shortcut: "Alt+D", action: toggleShowDesktop },
+        { label: "Activity Monitor", action: () => launchApp("task-manager") },
+      ],
     },
     {
       name: "Help",

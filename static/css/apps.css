@@ -657,6 +657,131 @@ body.theme-light .app-nav-btn.active {
   transform: scale(1.12);
 }
 
+/* macOS App Store */
+.as-hero {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  padding: 22px 24px;
+  color: #fff;
+  background: linear-gradient(125deg, #0a84ff 0%, #5e5ce6 52%, #bf5af2 100%);
+  box-shadow: 0 12px 30px rgba(10, 132, 255, 0.25);
+}
+
+.as-hero-sub {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.as-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.as-row-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+  cursor: pointer;
+}
+
+.as-row-card:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-glass);
+  transform: translateY(-1px);
+}
+
+.as-app-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 13px;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+  background: rgba(120, 120, 128, 0.15);
+}
+
+.as-pill-get {
+  border: none;
+  border-radius: 999px;
+  padding: 5px 16px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background: rgba(120, 120, 128, 0.22);
+  color: var(--accent);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.as-pill-get:hover:not(:disabled) {
+  background: var(--accent);
+  color: #fff;
+}
+
+.as-pill-open {
+  border: none;
+  border-radius: 999px;
+  padding: 5px 16px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.as-chip {
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.as-chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.as-stat-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 10px 0;
+  margin: 14px 0;
+  text-align: center;
+}
+
+.as-stat-cell {
+  border-right: 1px solid var(--border-subtle);
+  padding: 0 8px;
+}
+
+.as-stat-cell:last-child {
+  border-right: none;
+}
+
 /* Custom Scrollbars */
 ::-webkit-scrollbar {
   width: 7px;

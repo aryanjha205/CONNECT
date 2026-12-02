@@ -165,3 +165,85 @@ def delete_alarm(alarm_id):
     if res.deleted_count == 0:
         return jsonify({"error": "Alarm not found."}), 404
     return jsonify({"message": "Alarm deleted."}), 200
+
+
+def _serialize_reminder(doc):
+    return {
+        "id": str(doc["_id"]),
+        "title": doc["title"],
+        "due_date": doc.get("due_date", ""),
+        "priority": doc.get("priority", "normal"),
+        "flagged": bool(doc.get("flagged", False)),
+        "completed": bool(doc.get("completed", False)),
+        "created_at": doc["created_at"].isoformat() if doc.get("created_at") else None,
+    }
+
+
+@calendar_bp.route("/reminders", methods=["GET"])
+@token_required
+def list_reminders():
+    db = get_db()
+    cursor = db.reminders.find({"user_id": g.user_id}).sort([("completed", 1), ("created_at", -1)])
+    return jsonify({"reminders": [_serialize_reminder(d) for d in cursor]}), 200
+
+
+@calendar_bp.route("/reminders", methods=["POST"])
+@token_required
+def create_reminder():
+    data = request.get_json(silent=True) or {}
+    title = (data.get("title") or "").strip()
+    if not title:
+        return jsonify({"error": "Reminder title is required."}), 400
+    doc = {
+        "user_id": g.user_id,
+        "title": title[:200],
+        "due_date": (data.get("due_date") or "")[:20],
+        "priority": data.get("priority") if data.get("priority") in ("low", "normal", "high") else "normal",
+        "flagged": bool(data.get("flagged", False)),
+        "completed": False,
+        "created_at": datetime.now(timezone.utc),
+    }
+    db = get_db()
+    res = db.reminders.insert_one(doc)
+    doc["_id"] = res.inserted_id
+    return jsonify({"reminder": _serialize_reminder(doc)}), 201
+
+
+@calendar_bp.route("/reminders/<rem_id>", methods=["PUT", "PATCH"])
+@token_required
+def update_reminder(rem_id):
+    oid = _oid(rem_id)
+    if not oid:
+        return jsonify({"error": "Invalid reminder ID."}), 400
+    db = get_db()
+    if not db.reminders.find_one({"_id": oid, "user_id": g.user_id}):
+        return jsonify({"error": "Reminder not found."}), 404
+    data = request.get_json(silent=True) or {}
+    updates = {}
+    if "title" in data and str(data["title"]).strip():
+        updates["title"] = str(data["title"]).strip()[:200]
+    if "due_date" in data:
+        updates["due_date"] = str(data["due_date"])[:20]
+    if "priority" in data and data["priority"] in ("low", "normal", "high"):
+        updates["priority"] = data["priority"]
+    if "flagged" in data:
+        updates["flagged"] = bool(data["flagged"])
+    if "completed" in data:
+        updates["completed"] = bool(data["completed"])
+    if updates:
+        db.reminders.update_one({"_id": oid}, {"$set": updates})
+    updated = db.reminders.find_one({"_id": oid})
+    return jsonify({"reminder": _serialize_reminder(updated)}), 200
+
+
+@calendar_bp.route("/reminders/<rem_id>", methods=["DELETE"])
+@token_required
+def delete_reminder(rem_id):
+    oid = _oid(rem_id)
+    if not oid:
+        return jsonify({"error": "Invalid reminder ID."}), 400
+    db = get_db()
+    res = db.reminders.delete_one({"_id": oid, "user_id": g.user_id})
+    if res.deleted_count == 0:
+        return jsonify({"error": "Reminder not found."}), 404
+    return jsonify({"message": "Reminder deleted."}), 200

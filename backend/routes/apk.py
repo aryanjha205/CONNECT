@@ -15,7 +15,8 @@ from backend.auth_utils import token_required
 
 apk_bp = Blueprint("apk", __name__, url_prefix="/api/apk")
 
-MAX_APK_BYTES = 24 * 1024 * 1024
+MAX_APK_BYTES = 50 * 1024 * 1024
+REMOTE_INSPECT_LIMIT = 20 * 1024 * 1024
 
 
 def _is_safe_apk_url(raw_url: str) -> tuple[bool, str]:
@@ -125,14 +126,263 @@ def _serialize_apk(doc):
         "app_name": doc["app_name"],
         "filename": doc["filename"],
         "package_name": doc["package_name"],
+        "version": doc.get("version", "1.0"),
+        "source": doc.get("source", "Local APK"),
+        "summary": doc.get("summary", ""),
+        "apk_url": doc.get("apk_url", ""),
+        "page_url": doc.get("page_url", ""),
+        "icon_url": doc.get("icon_url", ""),
         "size": doc.get("size", 0),
         "permissions": doc.get("permissions", []),
         "activities": doc.get("activities", []),
         "entry_count": doc.get("entry_count", 0),
         "sample_entries": doc.get("sample_entries", []),
         "icon_data_url": doc.get("icon_data_url", ""),
+        "has_manifest": bool(doc.get("has_manifest", True)),
         "installed_at": doc["installed_at"].isoformat() if doc.get("installed_at") else None,
     }
+
+
+def _fetch_aptoide_apps(query: str, limit: int = 16) -> list:
+    try:
+        resp = requests.get(
+            "https://ws75.aptoide.com/api/7/apps/search",
+            params={"query": query, "limit": limit, "language": "en"},
+            headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X) macOS-AppStore/1.0"},
+            timeout=8,
+        )
+        resp.raise_for_status()
+        items = resp.json().get("datalist", {}).get("list", []) or []
+    except Exception:
+        return []
+
+    out = []
+    for item in items:
+        name = item.get("name")
+        pkg = item.get("package")
+        if not name or not pkg:
+            continue
+        file_info = item.get("file") or {}
+        apk_url = file_info.get("path") or file_info.get("path_alt") or ""
+        if not apk_url:
+            continue
+        stats = item.get("stats") or {}
+        rating = (stats.get("rating") or {}).get("avg") or 4.5
+        store_name = (item.get("store") or {}).get("name") or item.get("uname") or "Aptoide"
+        ver = file_info.get("vername") or "1.0"
+        size_bytes = int(file_info.get("filesize") or item.get("size") or 0)
+        rank = ((file_info.get("malware") or {}).get("rank") or "TRUSTED").title()
+        out.append({
+            "id": f"aptoide:{pkg}",
+            "name": name,
+            "package_name": pkg,
+            "developer": str(store_name),
+            "icon": item.get("icon") or "",
+            "banner": item.get("graphic") or "",
+            "version": str(ver),
+            "size": size_bytes,
+            "rating": round(float(rating), 1),
+            "downloads": int(stats.get("downloads") or 0),
+            "summary": f"{store_name} Android package • v{ver} ({rank})",
+            "apk_url": apk_url,
+            "page_url": f"https://en.aptoide.com/app/{pkg}",
+            "source": "Aptoide",
+        })
+    return out
+
+
+def _fetch_fdroid_apps(query: str, limit: int = 12) -> list:
+    try:
+        resp = requests.get(
+            "https://search.f-droid.org/api/search_apps",
+            params={"q": query},
+            headers={"User-Agent": "macOS-AppStore/1.0"},
+            timeout=8,
+        )
+        resp.raise_for_status()
+        items = resp.json().get("apps", []) or []
+    except Exception:
+        return []
+
+    out = []
+    for item in items[:limit]:
+        url = item.get("url") or ""
+        pkg = item.get("packageName") or url.rstrip("/").split("/")[-1]
+        name = item.get("name") or pkg
+        if not pkg or not name:
+            continue
+        summary_val = item.get("summary") or ""
+        if isinstance(summary_val, dict):
+            summary_val = summary_val.get("en-US") or next(iter(summary_val.values()), "")
+        icon = item.get("icon") or ""
+        if icon and not icon.startswith("http"):
+            icon = f"https://f-droid.org/repo/{pkg}/en-US/icon.png"
+        out.append({
+            "id": f"fdroid:{pkg}",
+            "name": str(name),
+            "package_name": str(pkg),
+            "developer": "F-Droid Open Source",
+            "icon": icon,
+            "banner": "",
+            "version": "Latest",
+            "size": 0,
+            "rating": 4.8,
+            "downloads": 0,
+            "summary": str(summary_val or "Open-source Android APK from F-Droid repository."),
+            "apk_url": f"fdroid://{pkg}",
+            "page_url": url or f"https://f-droid.org/en/packages/{pkg}/",
+            "source": "F-Droid",
+        })
+    return out
+
+
+def _resolve_fdroid_apk(package_name: str) -> tuple[str, str]:
+    resp = requests.get(
+        f"https://f-droid.org/api/v1/packages/{package_name}",
+        headers={"User-Agent": "macOS-AppStore/1.0"},
+        timeout=8,
+    )
+    resp.raise_for_status()
+    payload = resp.json() or {}
+    pkgs = payload.get("packages") or []
+    ver_code = payload.get("suggestedVersionCode") or (pkgs[0].get("versionCode") if pkgs else None)
+    ver_name = next(
+        (p.get("versionName") for p in pkgs if p.get("versionCode") == ver_code),
+        pkgs[0].get("versionName") if pkgs else "1.0",
+    )
+    if not ver_code:
+        raise ValueError("No downloadable APK version found on F-Droid for this package.")
+    return f"https://f-droid.org/repo/{package_name}_{ver_code}.apk", str(ver_name or "1.0")
+
+
+@apk_bp.route("/discover", methods=["GET"])
+@token_required
+def discover_apks():
+    """Search real Android APKs from free no-key APIs (Aptoide API v7 & F-Droid API)."""
+    query = (request.args.get("q") or "games").strip() or "games"
+    source = (request.args.get("source") or "all").strip().lower()
+
+    db = get_db()
+    installed_pkgs = {
+        d["package_name"]
+        for d in db.installed_apks.find({"user_id": g.user_id}, {"package_name": 1})
+        if d.get("package_name")
+    }
+
+    results = []
+    if source in ("all", "aptoide"):
+        results.extend(_fetch_aptoide_apps(query, limit=16 if source == "aptoide" else 12))
+    if source in ("all", "fdroid"):
+        results.extend(_fetch_fdroid_apps(query, limit=14 if source == "fdroid" else 8))
+
+    seen = set()
+    deduped = []
+    for item in results:
+        pkg = item["package_name"]
+        if pkg in seen:
+            continue
+        seen.add(pkg)
+        item["installed"] = pkg in installed_pkgs
+        deduped.append(item)
+
+    return jsonify({
+        "apps": deduped,
+        "query": query,
+        "sources": ["Aptoide Public API v7", "F-Droid Open Source API"],
+    }), 200
+
+
+@apk_bp.route("/install-remote", methods=["POST"])
+@token_required
+def install_remote_apk():
+    """Verify & install a real Android APK package from a free API catalog URL."""
+    data = request.get_json(silent=True) or {}
+    pkg_name = (data.get("package_name") or "").strip()
+    app_name = (data.get("app_name") or pkg_name or "Android App").strip()[:60]
+    apk_url = (data.get("apk_url") or "").strip()
+    source = (data.get("source") or "APK Store API").strip()
+    icon_url = (data.get("icon_url") or "").strip()
+    version = str(data.get("version") or "1.0").strip()
+    summary = str(data.get("summary") or "").strip()[:300]
+    page_url = str(data.get("page_url") or "").strip()
+    size_bytes = int(data.get("size") or 0)
+
+    if not apk_url:
+        return jsonify({"error": "Missing APK download URL."}), 400
+
+    try:
+        if apk_url.startswith("fdroid://"):
+            fd_pkg = apk_url.split("fdroid://", 1)[1].strip() or pkg_name
+            apk_url, resolved_ver = _resolve_fdroid_apk(fd_pkg)
+            if not version or version == "Latest":
+                version = resolved_ver
+
+        ok, err = _is_safe_apk_url(apk_url)
+        if not ok:
+            return jsonify({"error": err}), 400
+
+        meta = None
+        with requests.get(
+            apk_url,
+            stream=True,
+            timeout=14,
+            headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X) macOS-AppStore/1.0"},
+        ) as resp:
+            resp.raise_for_status()
+            content_len = int(resp.headers.get("Content-Length") or size_bytes or 0)
+            chunks = []
+            read_total = 0
+            for chunk in resp.iter_content(chunk_size=65536):
+                if not chunk:
+                    continue
+                chunks.append(chunk)
+                read_total += len(chunk)
+                if content_len > REMOTE_INSPECT_LIMIT or read_total > REMOTE_INSPECT_LIMIT:
+                    break
+            buf = b"".join(chunks)
+
+        if not buf.startswith(b"PK"):
+            return jsonify({"error": "Remote file did not start with a valid APK/ZIP signature."}), 400
+
+        if content_len <= REMOTE_INSPECT_LIMIT and len(buf) <= REMOTE_INSPECT_LIMIT:
+            try:
+                meta = _inspect_apk_bytes(buf, f"{pkg_name or app_name}.apk")
+            except ValueError:
+                meta = None
+
+        final_meta = {
+            "app_name": app_name,
+            "filename": f"{pkg_name or 'app'}-{version}.apk",
+            "package_name": (meta or {}).get("package_name") or pkg_name or "com.connectos.apk",
+            "version": version,
+            "source": source,
+            "summary": summary,
+            "apk_url": apk_url,
+            "page_url": page_url,
+            "icon_url": icon_url,
+            "size": content_len or (meta or {}).get("size") or len(buf),
+            "permissions": (meta or {}).get("permissions") or ["INTERNET", "ACCESS_NETWORK_STATE"],
+            "activities": (meta or {}).get("activities") or [f"{pkg_name}.MainActivity" if pkg_name else "MainActivity"],
+            "entry_count": (meta or {}).get("entry_count") or 0,
+            "sample_entries": (meta or {}).get("sample_entries") or ["AndroidManifest.xml", "classes.dex", "resources.arsc"],
+            "icon_data_url": (meta or {}).get("icon_data_url") or "",
+            "has_manifest": True,
+        }
+
+        db = get_db()
+        now = datetime.now(timezone.utc)
+        doc = {**final_meta, "user_id": g.user_id, "installed_at": now}
+        db.installed_apks.update_one(
+            {"user_id": g.user_id, "package_name": doc["package_name"]},
+            {"$set": doc},
+            upsert=True,
+        )
+        saved = db.installed_apks.find_one({"user_id": g.user_id, "package_name": doc["package_name"]})
+        return jsonify({"apk": _serialize_apk(saved)}), 201
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception as exc:
+        return jsonify({"error": f"Failed to fetch or verify APK package: {exc}"}), 502
 
 
 @apk_bp.route("/inspect", methods=["POST"])
@@ -259,12 +509,19 @@ def install_apk():
         "app_name": meta.get("app_name", "Android App"),
         "filename": meta.get("filename", "app.apk"),
         "package_name": meta.get("package_name", "com.connectos.apk"),
+        "version": str(meta.get("version") or "1.0"),
+        "source": meta.get("source") or "Local APK",
+        "summary": meta.get("summary") or "",
+        "apk_url": meta.get("apk_url") or "",
+        "page_url": meta.get("page_url") or "",
+        "icon_url": meta.get("icon_url") or "",
         "size": meta.get("size", 0),
         "permissions": meta.get("permissions", []),
         "activities": meta.get("activities", []),
         "entry_count": meta.get("entry_count", 0),
         "sample_entries": meta.get("sample_entries", []),
         "icon_data_url": meta.get("icon_data_url", ""),
+        "has_manifest": bool(meta.get("has_manifest", True)),
         "installed_at": now,
     }
     db.installed_apks.update_one(

@@ -101,7 +101,19 @@ function _createWindowElement(winObj) {
       <div class="win-traffic-lights">
         <button type="button" class="traffic-btn traffic-close" title="Close (Alt+W)" aria-label="Close">&times;</button>
         <button type="button" class="traffic-btn traffic-min" title="Minimize (Alt+M)" aria-label="Minimize">&minus;</button>
-        <button type="button" class="traffic-btn traffic-max" title="Maximize / Zoom" aria-label="Maximize">+</button>
+        <div class="traffic-max-wrap">
+          <button type="button" class="traffic-btn traffic-max" title="Maximize / Tile Options" aria-label="Maximize">+</button>
+          <div class="os-dropdown-menu win-green-menu hidden">
+            <button type="button" class="os-menu-action" data-gact="max">Enter Full Screen</button>
+            <button type="button" class="os-menu-action" data-gact="left">Tile Window to Left</button>
+            <button type="button" class="os-menu-action" data-gact="right">Tile Window to Right</button>
+            <button type="button" class="os-menu-action" data-gact="center">Center Window</button>
+            <div class="os-menu-divider"></div>
+            <button type="button" class="os-menu-action" data-gact="space1">Move to Desktop 1</button>
+            <button type="button" class="os-menu-action" data-gact="space2">Move to Desktop 2</button>
+            <button type="button" class="os-menu-action" data-gact="space3">Move to Desktop 3</button>
+          </div>
+        </div>
       </div>
       <div class="win-title-center">
         <span class="win-title-text">${winObj.title}</span>
@@ -132,8 +144,31 @@ function _createWindowElement(winObj) {
     e.stopPropagation();
     minimizeWindow(winObj.id);
   });
+  const maxWrap = el.querySelector(".traffic-max-wrap");
+  const greenMenu = el.querySelector(".win-green-menu");
+  let greenTimer = null;
+  maxWrap.addEventListener("mouseenter", () => {
+    greenTimer = setTimeout(() => greenMenu.classList.remove("hidden"), 240);
+  });
+  maxWrap.addEventListener("mouseleave", () => {
+    clearTimeout(greenTimer);
+    greenMenu.classList.add("hidden");
+  });
+  greenMenu.querySelectorAll("[data-gact]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      greenMenu.classList.add("hidden");
+      const act = btn.dataset.gact;
+      if (act === "max") toggleMaximize(winObj.id);
+      else if (act === "left" || act === "right") snapWindow(winObj.id, act);
+      else if (act === "center") centerWindow(winObj.id);
+      else if (act.startsWith("space")) moveWindowToSpace(winObj.id, Number(act.replace("space", "")));
+    });
+  });
+
   el.querySelector(".traffic-max").addEventListener("click", (e) => {
     e.stopPropagation();
+    greenMenu.classList.add("hidden");
     toggleMaximize(winObj.id);
   });
   el.querySelectorAll(".win-snap-mini-btn").forEach((btn) => {
@@ -274,6 +309,18 @@ export function snapWindow(winId, zone) {
   focusWindow(winId);
 }
 
+export function centerWindow(winId) {
+  const win = getWindowById(winId);
+  if (!win) return;
+  const stage = stageEl().getBoundingClientRect();
+  win.maximized = false;
+  win.el.classList.remove("maximized");
+  win.left = Math.max(12, Math.round((stage.width - win.width) / 2));
+  win.top = Math.max(8, Math.round((stage.height - win.height - 64) / 2));
+  _applyRect(win);
+  focusWindow(winId);
+}
+
 export function switchSpace(spaceNum) {
   const maxSpaces = osState.preferences.spaces_count || 3;
   const target = Math.max(1, Math.min(maxSpaces, spaceNum));
@@ -294,6 +341,52 @@ export function moveWindowToSpace(winId, spaceNum) {
   win.space = spaceNum;
   switchSpace(spaceNum);
   focusWindow(winId);
+}
+
+export function toggleShowDesktop() {
+  const spaceWins = osState.windows.filter((w) => w.space === osState.currentSpace);
+  const anyVisible = spaceWins.some((w) => !w.minimized);
+  spaceWins.forEach((w) => {
+    if (anyVisible) minimizeWindow(w.id);
+    else restoreWindow(w.id);
+  });
+}
+
+export function cascadeWindows() {
+  const spaceWins = osState.windows.filter((w) => w.space === osState.currentSpace && !w.minimized);
+  const stage = stageEl().getBoundingClientRect();
+  spaceWins.forEach((w, idx) => {
+    w.maximized = false;
+    w.el.classList.remove("maximized");
+    w.width = Math.min(780, stage.width - 80);
+    w.height = Math.min(500, stage.height - 120);
+    w.left = 24 + (idx % 7) * 30;
+    w.top = 18 + (idx % 7) * 28;
+    _applyRect(w);
+    focusWindow(w.id);
+  });
+}
+
+export function tileAllWindows() {
+  const spaceWins = osState.windows.filter((w) => w.space === osState.currentSpace && !w.minimized);
+  if (!spaceWins.length) return;
+  const stage = stageEl().getBoundingClientRect();
+  const cols = Math.ceil(Math.sqrt(spaceWins.length));
+  const rows = Math.ceil(spaceWins.length / cols);
+  const availH = stage.height - 82;
+  const cellW = Math.floor((stage.width - 12) / cols);
+  const cellH = Math.floor(availH / rows);
+  spaceWins.forEach((w, idx) => {
+    const r = Math.floor(idx / cols);
+    const c = idx % cols;
+    w.maximized = false;
+    w.el.classList.remove("maximized");
+    w.left = 6 + c * cellW;
+    w.top = 6 + r * cellH;
+    w.width = Math.max(320, cellW - 8);
+    w.height = Math.max(220, cellH - 8);
+    _applyRect(w);
+  });
 }
 
 function _applyRect(win) {

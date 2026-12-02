@@ -12,6 +12,10 @@ export const osState = {
     custom_wallpaper: "",
     glass_opacity: 0.72,
     reduced_motion: false,
+    reduce_transparency: false,
+    high_contrast: false,
+    font_scale: 100,
+    auto_lock_minutes: 0,
     brightness: 100,
     night_shift: false,
     volume: 75,
@@ -46,6 +50,13 @@ export const osState = {
   alarmsCache: [],
   installedApks: [],
   clipboardHistory: [],
+  systemLogs: [
+    {
+      ts: new Date().toLocaleTimeString(),
+      category: "System",
+      message: "macOS WebCore kernel initialized.",
+    },
+  ],
   nowPlaying: {
     title: "Aurora Drift",
     artist: "CONNECT Synth",
@@ -86,4 +97,15 @@ export function pushNotification({ title, body, app = "System", silent = false }
   if (!osState.preferences.dnd_enabled && !silent) {
     emit("toast:show", notif);
   }
+  logOSEvent(app, `${title}: ${body}`);
+}
+
+export function logOSEvent(category, message) {
+  osState.systemLogs.unshift({
+    ts: new Date().toLocaleTimeString(),
+    category,
+    message,
+  });
+  if (osState.systemLogs.length > 200) osState.systemLogs.length = 200;
+  emit("logs:changed");
 }

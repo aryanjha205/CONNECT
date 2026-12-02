@@ -20,6 +20,10 @@ import { mountTaskManager } from "./task-manager.js";
 import { mountMiniApp } from "./mini-apps.js";
 import { mountApkInstaller } from "./apk-installer.js";
 import { mountGamesArcade } from "./games-arcade.js";
+import { mountStickies } from "./stickies.js";
+import { mountVoiceMemos } from "./voice-memos.js";
+import { mountReminders } from "./reminders.js";
+import { mountConsole } from "./console.js";
 import { toggleLaunchpad } from "../desktop.js";
 import { osState } from "../state.js";
 
@@ -294,6 +298,58 @@ export const CORE_APPS = [
     dock: true,
     mount: mountApkInstaller,
   },
+  {
+    id: "stickies",
+    name: "Stickies",
+    tagline: "Colorful sticky notes board",
+    keywords: "stickies sticky notes memo",
+    color: "transparent",
+    iconSvg: svgSimple("#fef08a", '<rect x="14" y="14" width="36" height="36" rx="6" fill="#facc15"/><path d="M21 26h22M21 34h16" stroke="#713f12" stroke-width="3" stroke-linecap="round"/>'),
+    defaultWidth: 580,
+    defaultHeight: 460,
+    allowMultiple: false,
+    dock: false,
+    mount: mountStickies,
+  },
+  {
+    id: "voice-memos",
+    name: "Voice Memos",
+    tagline: "Record audio & save to Music",
+    keywords: "voice memo audio mic record",
+    color: "transparent",
+    iconSvg: svgSimple("#1e293b", '<path d="M12 32h4l4-10 4 20 4-24 4 26 4-18 4 12 4-6h8" fill="none" stroke="#ef4444" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'),
+    defaultWidth: 460,
+    defaultHeight: 500,
+    allowMultiple: false,
+    dock: false,
+    mount: mountVoiceMemos,
+  },
+  {
+    id: "reminders",
+    name: "Reminders",
+    tagline: "To-do lists, due dates & flagged tasks",
+    keywords: "reminders todo tasks checklist",
+    color: "transparent",
+    iconSvg: svgSimple("#f8fafc", '<circle cx="20" cy="22" r="4" fill="#ef4444"/><rect x="28" y="20" width="20" height="4" rx="2" fill="#334155"/><circle cx="20" cy="33" r="4" fill="#0a84ff"/><rect x="28" y="31" width="20" height="4" rx="2" fill="#334155"/><circle cx="20" cy="44" r="4" fill="#f59e0b"/><rect x="28" y="42" width="16" height="4" rx="2" fill="#334155"/>'),
+    defaultWidth: 740,
+    defaultHeight: 500,
+    allowMultiple: false,
+    dock: false,
+    mount: mountReminders,
+  },
+  {
+    id: "console",
+    name: "Console",
+    tagline: "Live OS event logs & diagnostics",
+    keywords: "console logs diagnostics events system",
+    color: "transparent",
+    iconSvg: svgSimple("#111827", '<rect x="14" y="16" width="36" height="32" rx="6" fill="#1e293b" stroke="#64748b" stroke-width="2"/><path d="M21 26l6 5-6 5M30 36h11" stroke="#22c55e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'),
+    defaultWidth: 760,
+    defaultHeight: 490,
+    allowMultiple: false,
+    dock: false,
+    mount: mountConsole,
+  },
 ];
 
 export const STORE_EXTRA_APPS = [
@@ -480,20 +536,24 @@ export const STORE_EXTRA_APPS = [
 ];
 
 function getApkAppDefs() {
-  return (osState.installedApks || []).map((a) => ({
-    id: `apk_${a.id}`,
-    name: a.app_name,
-    tagline: a.package_name,
-    keywords: `apk android ${a.app_name} ${a.package_name}`,
-    color: "transparent",
-    iconSvg: a.icon_data_url
-      ? `<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#1e293b"/><image href="${a.icon_data_url}" x="6" y="6" width="52" height="52"/></svg>`
-      : ICON_APK,
-    defaultWidth: 680,
-    defaultHeight: 480,
-    allowMultiple: false,
-    mount: (el, win) => mountApkInstaller(el, win, { apkId: a.id }),
-  }));
+  return (osState.installedApks || []).map((a) => {
+    const imgSrc = a.icon_data_url || a.icon_url || "";
+    const clipId = `apkC_${String(a.id).replace(/[^a-zA-Z0-9]/g, "")}`;
+    return {
+      id: `apk_${a.id}`,
+      name: a.app_name,
+      tagline: `${a.package_name}${a.version ? ` v${a.version}` : ""}`,
+      keywords: `apk android ${a.app_name} ${a.package_name} ${a.source || ""}`,
+      color: "transparent",
+      iconSvg: imgSrc
+        ? `<svg viewBox="0 0 64 64"><defs><clipPath id="${clipId}"><rect width="64" height="64" rx="15"/></clipPath></defs><rect width="64" height="64" rx="15" fill="#1e293b"/><image href="${imgSrc.replace(/"/g, "&quot;")}" x="0" y="0" width="64" height="64" preserveAspectRatio="xMidYMid slice" clip-path="url(#${clipId})"/></svg>`
+        : ICON_APK,
+      defaultWidth: 700,
+      defaultHeight: 510,
+      allowMultiple: false,
+      mount: (el, win) => mountApkInstaller(el, win, { apkId: a.id }),
+    };
+  });
 }
 
 export function getAllApps(installedExtras = []) {

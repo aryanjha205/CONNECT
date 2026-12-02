@@ -15,6 +15,9 @@ import { closeWindow } from "./window-manager.js";
 let osInitialized = false;
 let alarmInterval = null;
 let lastFiredAlarmKey = "";
+let idleInterval = null;
+let idleWatcherBound = false;
+let lastActivityTs = Date.now();
 
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
@@ -142,6 +145,7 @@ async function enterDesktop(user, preferences) {
   }
 
   startAlarmWatcher();
+  startIdleAutoLockWatcher();
   audioFX.playBootChime();
 }
 
@@ -182,6 +186,31 @@ function startAlarmWatcher() {
   }, 15000);
 }
 
+function startIdleAutoLockWatcher() {
+  lastActivityTs = Date.now();
+  if (!idleWatcherBound) {
+    idleWatcherBound = true;
+    const bump = () => {
+      lastActivityTs = Date.now();
+    };
+    ["mousemove", "mousedown", "keydown", "touchstart"].forEach((ev) =>
+      document.addEventListener(ev, bump, { passive: true })
+    );
+  }
+  clearInterval(idleInterval);
+  idleInterval = setInterval(() => {
+    const mins = Number(osState.preferences.auto_lock_minutes || 0);
+    if (!mins || !osState.user) return;
+    const lockVisible = !document.getElementById("lock-screen")?.classList.contains("hidden");
+    const authVisible = !document.getElementById("auth-screen")?.classList.contains("hidden");
+    if (lockVisible || authVisible) return;
+    if (Date.now() - lastActivityTs >= mins * 60000) {
+      lastActivityTs = Date.now();
+      showLockScreen();
+    }
+  }, 10000);
+}
+
 async function handleLogout() {
   try {
     await apiRequest("/api/auth/logout", { method: "POST" });
@@ -190,6 +219,7 @@ async function handleLogout() {
   osState.user = null;
   [...osState.windows].forEach((w) => closeWindow(w.id));
   clearInterval(alarmInterval);
+  clearInterval(idleInterval);
   showAuthScreen();
 }
 

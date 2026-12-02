@@ -4,7 +4,7 @@
 import { apiRequest, flushOfflineQueue } from "../api.js";
 import { idbClearAll } from "../storage.js";
 import { osState, pushNotification } from "../state.js";
-import { WALLPAPERS, updatePreference, showShortcutsModal } from "../desktop.js";
+import { WALLPAPERS, updatePreference, showShortcutsModal, startScreensaver } from "../desktop.js";
 import { audioFX } from "../audio-fx.js";
 import { SF } from "../sf-icons.js";
 
@@ -20,6 +20,7 @@ const SETTINGS_NAV = [
   { divider: true },
   { id: "general", label: "General", color: "#64748B", icon: SF.settings(13) },
   { id: "appearance", label: "Appearance", color: "#6366F1", icon: SF.sun(13) },
+  { id: "accessibility", label: "Accessibility", color: "#007AFF", icon: SF.sparkles(13) },
   { id: "dock", label: "Desktop & Dock", color: "#0EA5E9", icon: SF.layers(13) },
   { id: "displays", label: "Displays", color: "#3B82F6", icon: SF.desktop(13) },
   { id: "wallpaper", label: "Wallpaper", color: "#06B6D4", icon: SF.photo(13) },
@@ -296,6 +297,64 @@ export function mountSettings(container, _winObj, launchArgs = {}) {
         d.onclick = () => updatePreference({ accent_color: d.dataset.accent }).then(renderTab);
       });
       body.querySelector("#set-reduced-motion").onchange = (e) => updatePreference({ reduced_motion: e.target.checked });
+    } else if (activeTab === "accessibility") {
+      const fontScale = Number(p.font_scale ?? 100);
+      body.innerHTML = `
+        <h5 class="fw-bold mb-3">Accessibility</h5>
+        <div class="settings-group">
+          <div class="mac-set-row">
+            <div>
+              <div class="small fw-semibold">Display Text Scale (${fontScale}%)</div>
+              <div class="small text-secondary">Adjusts overall UI text sizing across macOS</div>
+            </div>
+            <input type="range" min="90" max="125" step="5" value="${fontScale}" id="set-font-scale" class="cc-range" style="width:45%" />
+          </div>
+          <div class="mac-set-row">
+            <div>
+              <div class="small fw-semibold">Reduce Transparency</div>
+              <div class="small text-secondary">Improves legibility on windows, menus, and Dock</div>
+            </div>
+            <input type="checkbox" class="form-check-input" id="set-reduce-trans" ${p.reduce_transparency ? "checked" : ""}>
+          </div>
+          <div class="mac-set-row">
+            <div>
+              <div class="small fw-semibold">Increase Contrast</div>
+              <div class="small text-secondary">Stronger borders and sharper element separation</div>
+            </div>
+            <input type="checkbox" class="form-check-input" id="set-high-contrast" ${p.high_contrast ? "checked" : ""}>
+          </div>
+          <div class="mac-set-row">
+            <div>
+              <div class="small fw-semibold">Reduce Motion</div>
+              <div class="small text-secondary">Minimizes window &amp; dock animations</div>
+            </div>
+            <input type="checkbox" class="form-check-input" id="set-a11y-motion" ${p.reduced_motion ? "checked" : ""}>
+          </div>
+          <div class="mac-set-row">
+            <div>
+              <div class="small fw-semibold">Spoken Content Preview</div>
+              <div class="small text-secondary">Test Web Speech voice output</div>
+            </div>
+            <button class="cos-btn-ghost btn-sm" id="set-speak-test">Speak Sample</button>
+          </div>
+        </div>
+      `;
+      body.querySelector("#set-font-scale").oninput = (e) =>
+        updatePreference({ font_scale: Number(e.target.value) }).then(renderTab);
+      body.querySelector("#set-reduce-trans").onchange = (e) =>
+        updatePreference({ reduce_transparency: e.target.checked });
+      body.querySelector("#set-high-contrast").onchange = (e) =>
+        updatePreference({ high_contrast: e.target.checked });
+      body.querySelector("#set-a11y-motion").onchange = (e) =>
+        updatePreference({ reduced_motion: e.target.checked });
+      body.querySelector("#set-speak-test").onclick = () => {
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.speak(new SpeechSynthesisUtterance("macOS Accessibility speech synthesis is active."));
+        } else {
+          pushNotification({ title: "Accessibility", body: "Speech synthesis unavailable in this browser.", app: "System Settings" });
+        }
+      };
     } else if (activeTab === "wallpaper") {
       const curWp = WALLPAPERS.find((w) => w.id === p.wallpaper);
       const heroCls = p.wallpaper === "custom" ? "" : (curWp?.className || "wp-big-sur");
@@ -427,14 +486,32 @@ export function mountSettings(container, _winObj, launchArgs = {}) {
       });
     } else if (activeTab === "privacy") {
       const apks = osState.installedApks || [];
+      const autoLock = Number(p.auto_lock_minutes ?? 0);
       body.innerHTML = `
         <h5 class="fw-bold mb-3">Privacy &amp; Security</h5>
         <div class="settings-group small">
           <div class="mac-set-row"><span>Password Hashing</span><strong>bcrypt (12 rounds)</strong></div>
           <div class="mac-set-row"><span>Session Token</span><strong>Signed HS256 JWT + Revocation List</strong></div>
           <div class="mac-set-row"><span>Installed APK Packages</span><strong>${apks.length} package(s)</strong></div>
+          <div class="mac-set-row">
+            <span>Auto-Lock After Inactivity</span>
+            <select id="set-auto-lock" class="form-select form-select-sm cos-input" style="width:auto">
+              <option value="0" ${autoLock === 0 ? "selected" : ""}>Never</option>
+              <option value="2" ${autoLock === 2 ? "selected" : ""}>2 Minutes</option>
+              <option value="5" ${autoLock === 5 ? "selected" : ""}>5 Minutes</option>
+              <option value="15" ${autoLock === 15 ? "selected" : ""}>15 Minutes</option>
+              <option value="30" ${autoLock === 30 ? "selected" : ""}>30 Minutes</option>
+            </select>
+          </div>
+          <div class="mac-set-row">
+            <span>Screen Saver</span>
+            <button class="cos-btn-ghost btn-sm" id="set-start-ss">Start Screen Saver</button>
+          </div>
         </div>
       `;
+      body.querySelector("#set-auto-lock").onchange = (e) =>
+        updatePreference({ auto_lock_minutes: Number(e.target.value) });
+      body.querySelector("#set-start-ss").onclick = () => startScreensaver();
     }
   }
 
