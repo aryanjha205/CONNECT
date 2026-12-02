@@ -1,55 +1,88 @@
 /**
- * CONNECT OS — Connect Surf Browser (Free DuckDuckGo/Wikipedia Search Engine, Tabs, Bookmarks, APK Hook)
+ * CONNECT OS — macOS Safari Browser (Live Websites via Proxy/Direct, YouTube Player & Search, Free DuckDuckGo Search)
  */
-import { apiRequest } from "../api.js";
+import { apiRequest, getToken } from "../api.js";
 import { pushNotification } from "../state.js";
 import { SF } from "../sf-icons.js";
 import { launchApp } from "./registry.js";
 
-export function mountWebBrowser(container, _winObj, launchArgs = {}) {
+const DEFAULT_FAVORITES = [
+  { title: "YouTube", url: "https://www.youtube.com", badge: "▶", bg: "linear-gradient(135deg,#ef4444,#b91c1c)" },
+  { title: "Wikipedia", url: "https://en.wikipedia.org/wiki/Macintosh", badge: "W", bg: "linear-gradient(135deg,#64748b,#334155)" },
+  { title: "GitHub", url: "https://github.com/trending", badge: "GH", bg: "linear-gradient(135deg,#1e293b,#090d16)" },
+  { title: "Hacker News", url: "https://news.ycombinator.com", badge: "Y", bg: "linear-gradient(135deg,#f97316,#ea580c)" },
+  { title: "MDN Docs", url: "https://developer.mozilla.org/en-US/", badge: "M", bg: "linear-gradient(135deg,#3b82f6,#1d4ed8)" },
+  { title: "Archive.org", url: "https://archive.org", badge: "A", bg: "linear-gradient(135deg,#475569,#1e293b)" },
+  { title: "Apple", url: "https://www.apple.com", badge: "", bg: "linear-gradient(135deg,#0f172a,#334155)" },
+  { title: "DuckDuckGo", url: "https://duckduckgo.com", badge: "D", bg: "linear-gradient(135deg,#fb923c,#dc2626)" },
+];
+
+function extractYouTubeVideoId(url) {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.replace(/^www\./, "").toLowerCase();
+    if (host === "youtu.be") return u.pathname.slice(1).split("/")[0] || null;
+    if (host.includes("youtube.com")) {
+      if (u.pathname === "/watch") return u.searchParams.get("v");
+      if (u.pathname.startsWith("/shorts/")) return u.pathname.split("/")[2];
+      if (u.pathname.startsWith("/embed/")) return u.pathname.split("/")[2];
+    }
+  } catch {}
+  return null;
+}
+
+function isYouTubeDomain(url) {
+  try {
+    const h = new URL(url).hostname.toLowerCase();
+    return h === "youtube.com" || h.endsWith(".youtube.com") || h === "youtu.be";
+  } catch {
+    return false;
+  }
+}
+
+export function mountWebBrowser(container, winObj, launchArgs = {}) {
   let tabs = [
     {
       id: 1,
-      title: "CONNECT Start",
-      url: launchArgs.url || "connect://home",
-      history: [launchArgs.url || "connect://home"],
+      title: "Start Page",
+      url: "safari://start",
+      history: ["safari://start"],
       hIdx: 0,
-      mode: "home", // home | search | frame | reader
+      mode: "home", // home | search | youtube | proxy | frame
       searchData: null,
-      readerData: null,
+      ytData: null,
+      ytVideo: null,
     },
   ];
   let activeTabId = 1;
   let tabSeq = 2;
   let bookmarks = [];
   let historyList = [];
-  let searchEngine = "ddg"; // ddg | wiki
 
   container.innerHTML = `
     <div class="app-shell">
-      <div class="browser-tabs-bar" id="wb-tabs-bar"></div>
-      <div class="app-toolbar" style="gap:6px">
-        <div class="d-flex gap-1">
-          <button class="cos-btn-ghost" id="wb-back" title="Back">${SF.back(14)}</button>
-          <button class="cos-btn-ghost" id="wb-fwd" title="Forward">${SF.forward(14)}</button>
-          <button class="cos-btn-ghost" id="wb-reload" title="Reload">${SF.refresh(13)}</button>
-          <button class="cos-btn-ghost" id="wb-home" title="Home">${SF.home(14)}</button>
+      <div class="safari-toolbar">
+        <div class="d-flex align-items-center gap-1">
+          <button class="cos-btn-ghost px-2" id="wb-back" title="Back">${SF.back(14)}</button>
+          <button class="cos-btn-ghost px-2" id="wb-fwd" title="Forward">${SF.forward(14)}</button>
+          <button class="cos-btn-ghost px-2" id="wb-home" title="Start Page">${SF.home(14)}</button>
         </div>
-        <form id="wb-url-form" class="flex-1 d-flex gap-2" style="flex:1;min-width:180px">
-          <select id="wb-engine-sel" class="form-select form-select-sm cos-input" style="width:128px;padding:4px 8px" title="Free Search Engine">
-            <option value="ddg">DuckDuckGo</option>
-            <option value="wiki">Wikipedia</option>
-          </select>
-          <input type="text" id="wb-url-input" class="form-control form-control-sm cos-input" placeholder="Search with DuckDuckGo or enter URL (https://...)..." />
-          <button type="submit" class="cos-btn-primary btn-sm">Go</button>
+
+        <form id="wb-url-form" class="safari-url-pill">
+          <span class="text-secondary" title="Secure Search">${SF.search(13)}</span>
+          <input type="text" id="wb-url-input" class="safari-url-input" placeholder="Search or enter website name" autocomplete="off" />
+          <button type="button" class="border-0 bg-transparent text-secondary p-0" id="wb-reload" title="Reload">${SF.refresh(13)}</button>
         </form>
-        <div class="d-flex gap-1">
-          <button class="cos-btn-ghost" id="wb-apk-btn" title="Install Android APK Package">APK Installer</button>
-          <button class="cos-btn-ghost" id="wb-mode-btn" title="Switch between Live Frame and Reader Mode">Reader</button>
-          <button class="cos-btn-ghost" id="wb-bookmark-btn" title="Bookmark this page">${SF.star(14)}</button>
+
+        <div class="d-flex align-items-center gap-1">
+          <button class="cos-btn-ghost px-2" id="wb-mode-btn" title="Switch Proxy / Direct Frame">Direct</button>
+          <button class="cos-btn-ghost px-2" id="wb-bookmark-btn" title="Add Bookmark">${SF.star(14)}</button>
+          <button class="cos-btn-ghost px-2" id="wb-new-tab-btn" title="New Tab">${SF.plus(14)}</button>
         </div>
       </div>
-      <div class="px-2 py-1 border-bottom d-flex gap-2 align-items-center overflow-auto" style="border-color:var(--border-subtle) !important;font-size:0.75rem" id="wb-bookmarks-bar"></div>
+
+      <div class="browser-tabs-bar" id="wb-tabs-bar"></div>
+      <div class="px-2 py-1 border-bottom d-flex gap-2 align-items-center overflow-auto" style="border-color:var(--border-subtle) !important;font-size:0.74rem" id="wb-bookmarks-bar"></div>
       <div class="flex-1 position-relative" style="flex:1;min-height:0;overflow:auto" id="wb-viewport"></div>
     </div>
   `;
@@ -62,19 +95,24 @@ export function mountWebBrowser(container, _winObj, launchArgs = {}) {
 
   const activeTab = () => tabs.find((t) => t.id === activeTabId) || tabs[0];
 
+  // Bridge links clicked inside proxied web pages back into Safari
+  const onFrameMessage = (e) => {
+    if (e.data && e.data.type === "safari-navigate" && e.data.url) {
+      navigate(e.data.url);
+    }
+  };
+  window.addEventListener("message", onFrameMessage);
+
   async function loadBrowserMeta() {
     try {
       const data = await apiRequest("/api/browser/data");
       bookmarks = data.bookmarks || [];
       historyList = data.history || [];
     } catch {
-      bookmarks = [
-        { title: "Wikipedia", url: "https://en.wikipedia.org/wiki/Operating_system" },
-        { title: "MDN Web Docs", url: "https://developer.mozilla.org/" },
-      ];
+      bookmarks = [];
     }
     renderBookmarks();
-    if (launchArgs.url && launchArgs.url !== "connect://home") {
+    if (launchArgs.url && launchArgs.url !== "connect://home" && launchArgs.url !== "safari://start") {
       navigate(launchArgs.url);
     } else {
       renderViewport();
@@ -82,16 +120,15 @@ export function mountWebBrowser(container, _winObj, launchArgs = {}) {
   }
 
   function renderTabs() {
-    tabsBar.innerHTML =
-      tabs
-        .map(
-          (t) => `
+    tabsBar.innerHTML = tabs
+      .map(
+        (t) => `
       <div class="browser-tab ${t.id === activeTabId ? "active" : ""}" data-tab="${t.id}">
         <span class="text-truncate">${t.title}</span>
         ${tabs.length > 1 ? `<span class="ms-auto" data-close-tab="${t.id}" style="opacity:0.65">&times;</span>` : ""}
       </div>`
-        )
-        .join("") + `<button class="cos-btn-ghost" id="wb-new-tab" style="padding:2px 8px">+</button>`;
+      )
+      .join("");
 
     tabsBar.querySelectorAll("[data-tab]").forEach((el) => {
       el.onclick = (e) => {
@@ -108,21 +145,31 @@ export function mountWebBrowser(container, _winObj, launchArgs = {}) {
         renderViewport();
       };
     });
-    tabsBar.querySelector("#wb-new-tab").onclick = () => {
-      const nt = { id: tabSeq++, title: "CONNECT Start", url: "connect://home", history: ["connect://home"], hIdx: 0, mode: "home", searchData: null, readerData: null };
-      tabs.push(nt);
-      activeTabId = nt.id;
-      renderTabs();
-      renderViewport();
+  }
+
+  function createNewTab() {
+    const nt = {
+      id: tabSeq++,
+      title: "Start Page",
+      url: "safari://start",
+      history: ["safari://start"],
+      hIdx: 0,
+      mode: "home",
+      searchData: null,
+      ytData: null,
+      ytVideo: null,
     };
+    tabs.push(nt);
+    activeTabId = nt.id;
+    renderTabs();
+    renderViewport();
   }
 
   function renderBookmarks() {
-    bookmarksBar.innerHTML =
-      `<span class="text-secondary fw-semibold">Favorites:</span>` +
-      bookmarks
-        .map((b) => `<button class="cos-btn-ghost py-0 px-2" style="font-size:0.73rem" data-burl="${b.url}">${b.title}</button>`)
-        .join("");
+    const barItems = bookmarks.length ? bookmarks : DEFAULT_FAVORITES.slice(0, 5);
+    bookmarksBar.innerHTML = barItems
+      .map((b) => `<button class="cos-btn-ghost py-0 px-2" style="font-size:0.72rem" data-burl="${b.url}">${b.title}</button>`)
+      .join("");
     bookmarksBar.querySelectorAll("[data-burl]").forEach((btn) => {
       btn.onclick = () => navigate(btn.dataset.burl);
     });
@@ -131,9 +178,9 @@ export function mountWebBrowser(container, _winObj, launchArgs = {}) {
   async function navigate(rawInput, pushHist = true) {
     const tab = activeTab();
     let target = (rawInput || "").trim();
-    if (!target || target === "connect://home") {
-      tab.url = "connect://home";
-      tab.title = "CONNECT Start";
+    if (!target || target === "safari://start" || target === "connect://home") {
+      tab.url = "safari://start";
+      tab.title = "Start Page";
       tab.mode = "home";
       renderTabs();
       renderViewport();
@@ -141,16 +188,28 @@ export function mountWebBrowser(container, _winObj, launchArgs = {}) {
     }
 
     if (target.toLowerCase().endsWith(".apk")) {
-      launchApp("apk-installer");
-      pushNotification({ title: "APK Detected", body: "Opened APK Installer. Upload or select the .apk file to install.", app: "Connect Surf" });
+      launchApp("apk-installer", { apkUrl: target });
+      pushNotification({ title: "APK Link Detected", body: "Opening APK Installer to download & install.", app: "Safari" });
       return;
+    }
+
+    // Shortcut domain names like "youtube", "google", "wikipedia", "github"
+    const quickDomains = {
+      youtube: "https://www.youtube.com",
+      yt: "https://www.youtube.com",
+      wikipedia: "https://en.wikipedia.org",
+      github: "https://github.com",
+      reddit: "https://www.reddit.com",
+      apple: "https://www.apple.com",
+    };
+    if (quickDomains[target.toLowerCase()]) {
+      target = quickDomains[target.toLowerCase()];
     }
 
     const looksLikeUrl = target.startsWith("http://") || target.startsWith("https://") || (/^[^\s]+\.[a-z]{2,}(\/.*)?$/i.test(target) && !target.includes(" "));
     if (!looksLikeUrl) {
-      // Perform free web search
-      tab.url = `search://${searchEngine}?q=${encodeURIComponent(target)}`;
-      tab.title = `${target} — Search`;
+      tab.url = `search://ddg?q=${encodeURIComponent(target)}`;
+      tab.title = `${target}`;
       tab.mode = "search";
       if (pushHist) {
         tab.history = tab.history.slice(0, tab.hIdx + 1);
@@ -167,16 +226,37 @@ export function mountWebBrowser(container, _winObj, launchArgs = {}) {
     }
 
     tab.url = target;
-    tab.title = target.replace(/^https?:\/\//, "").split("/")[0];
     if (pushHist) {
       tab.history = tab.history.slice(0, tab.hIdx + 1);
       tab.history.push(target);
       tab.hIdx = tab.history.length - 1;
     }
 
-    tab.mode = "reader";
+    // YouTube intelligent player & feed mode
+    if (isYouTubeDomain(target)) {
+      const vid = extractYouTubeVideoId(target);
+      let ytQ = "trending music tech 2026";
+      try {
+        const u = new URL(target);
+        ytQ = u.searchParams.get("search_query") || ytQ;
+      } catch {}
+      tab.title = vid ? "YouTube Player" : "YouTube";
+      tab.mode = "youtube";
+      tab.ytVideo = vid ? { videoId: vid, title: "Playing YouTube Video" } : null;
+      renderTabs();
+      await loadYouTube(tab, ytQ);
+      return;
+    }
+
+    // Standard live website rendered via Safari Web Proxy (or Direct iframe)
+    try {
+      tab.title = new URL(target).hostname.replace(/^www\./, "");
+    } catch {
+      tab.title = target;
+    }
+    tab.mode = "proxy";
     renderTabs();
-    await fetchReader(tab);
+    renderViewport();
     apiRequest("/api/browser/history", {
       method: "POST",
       body: JSON.stringify({ url: target, title: tab.title }),
@@ -184,71 +264,79 @@ export function mountWebBrowser(container, _winObj, launchArgs = {}) {
   }
 
   async function runSearch(tab, query) {
-    viewport.innerHTML = `<div class="p-4 text-secondary small">Searching "${query}" via ${searchEngine === "ddg" ? "DuckDuckGo" : "Wikipedia"}...</div>`;
+    viewport.innerHTML = `<div class="p-4 text-secondary small">Searching DuckDuckGo for "${query}"...</div>`;
+    const [webRes, ytRes] = await Promise.allSettled([
+      apiRequest(`/api/browser/search?q=${encodeURIComponent(query)}&engine=ddg`),
+      apiRequest(`/api/browser/youtube?q=${encodeURIComponent(query)}`),
+    ]);
+    tab.searchData = {
+      query,
+      results: webRes.status === "fulfilled" ? webRes.value.results || [] : [],
+      videos: ytRes.status === "fulfilled" ? (ytRes.value.videos || []).slice(0, 4) : [],
+    };
+    renderViewport();
+  }
+
+  async function loadYouTube(tab, query) {
+    viewport.innerHTML = `<div class="p-4 text-secondary small">Loading YouTube...</div>`;
     try {
-      const data = await apiRequest(`/api/browser/search?q=${encodeURIComponent(query)}&engine=${searchEngine}`);
-      tab.searchData = data;
-    } catch (err) {
-      tab.searchData = { error: err.message, results: [] };
+      const res = await apiRequest(`/api/browser/youtube?q=${encodeURIComponent(query)}`);
+      tab.ytData = res;
+    } catch {
+      tab.ytData = { query, videos: [] };
     }
     renderViewport();
   }
 
-  async function fetchReader(tab) {
-    viewport.innerHTML = `<div class="p-4 text-secondary small">Loading ${tab.url} in Connect Surf Reader...</div>`;
-    try {
-      const data = await apiRequest(`/api/browser/fetch?url=${encodeURIComponent(tab.url)}`);
-      tab.readerData = data;
-      tab.title = data.title || tab.title;
-      renderTabs();
-      renderViewport();
-    } catch (err) {
-      tab.readerData = { error: err.message };
-      renderViewport();
-    }
-  }
-
   function renderViewport() {
     const tab = activeTab();
-    urlInput.value = tab.url === "connect://home" ? "" : tab.url.startsWith("search://") ? decodeURIComponent(tab.url.split("?q=")[1] || "") : tab.url;
-    modeBtn.textContent = tab.mode === "frame" ? "Reader" : "Live Frame";
+    urlInput.value =
+      tab.url === "safari://start"
+        ? ""
+        : tab.url.startsWith("search://")
+        ? decodeURIComponent(tab.url.split("?q=")[1] || "")
+        : tab.url;
+    modeBtn.textContent = tab.mode === "frame" ? "Use Proxy" : "Direct Frame";
+    modeBtn.classList.toggle("hidden", tab.mode === "home" || tab.mode === "search" || tab.mode === "youtube");
 
     if (tab.mode === "home") {
       viewport.innerHTML = `
         <div class="p-4 mx-auto" style="max-width:740px">
           <div class="text-center my-4">
-            <h3 class="fw-bold mb-1">Connect Surf</h3>
-            <p class="text-secondary small mb-3">Private free web search powered by DuckDuckGo &amp; Wikipedia</p>
+            <h3 class="fw-bold mb-2">Safari</h3>
             <form id="wb-home-search" class="d-flex gap-2 mx-auto" style="max-width:520px">
-              <input type="text" id="wb-home-q" class="form-control cos-input" placeholder="Search the web for anything..." />
-              <button type="submit" class="cos-btn-primary px-4">Search</button>
+              <input type="text" id="wb-home-q" class="form-control cos-input rounded-pill px-3" placeholder="Search the web or open YouTube, Wikipedia, GitHub..." />
+              <button type="submit" class="cos-btn-primary rounded-pill px-4">Search</button>
             </form>
           </div>
-          <div class="row g-3 mb-4">
-            ${bookmarks
-              .map(
-                (b) => `
-              <div class="col-6 col-md-3">
-                <div class="settings-group text-center mb-0 h-100" style="cursor:pointer" data-go="${b.url}">
-                  <div class="d-inline-flex align-items-center justify-content-center rounded-3 text-white mb-1" style="width:36px;height:36px;background:var(--accent)">${SF.globe(18)}</div>
-                  <div class="fw-semibold small text-truncate mt-1">${b.title}</div>
+
+          <div class="fw-bold small text-secondary mb-2">Favorites</div>
+          <div class="row g-2 mb-4">
+            ${DEFAULT_FAVORITES.map(
+              (f) => `
+              <div class="col-3 col-sm-3 col-md-2">
+                <div class="safari-fav-tile" data-go="${f.url}">
+                  <div class="safari-fav-icon" style="background:${f.bg}">${f.badge}</div>
+                  <div class="small fw-medium text-center text-truncate w-100">${f.title}</div>
                 </div>
               </div>`
-              )
-              .join("")}
+            ).join("")}
           </div>
+
           <div class="settings-group">
-            <div class="fw-bold small mb-2">Recent History</div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="fw-bold small">Recently Visited</span>
+            </div>
             ${
               historyList.length === 0
-                ? `<div class="text-secondary small">No browsing history yet.</div>`
+                ? `<div class="text-secondary small">No recent history.</div>`
                 : historyList
-                    .slice(0, 8)
+                    .slice(0, 6)
                     .map(
                       (h) => `
-                  <div class="d-flex justify-content-between py-1 small border-bottom" style="border-color:var(--border-subtle) !important;cursor:pointer" data-go="${h.url}">
-                    <span class="text-truncate">${h.title}</span>
-                    <span class="text-secondary ms-2">${h.url}</span>
+                  <div class="mac-set-row" style="cursor:pointer" data-go="${h.url}">
+                    <span class="small fw-medium text-truncate">${h.title}</span>
+                    <span class="small text-secondary text-truncate ms-2" style="max-width:260px">${h.url}</span>
                   </div>`
                     )
                     .join("")
@@ -266,32 +354,112 @@ export function mountWebBrowser(container, _winObj, launchArgs = {}) {
       return;
     }
 
+    if (tab.mode === "youtube") {
+      const videos = tab.ytData?.videos || [];
+      const cur = tab.ytVideo;
+      viewport.innerHTML = `
+        <div class="p-3 mx-auto" style="max-width:920px">
+          <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+            <div class="d-flex align-items-center gap-2">
+              <span class="badge bg-danger px-2 py-1">▶ YouTube</span>
+            </div>
+            <form id="yt-search-form" class="d-flex gap-2" style="flex:1;max-width:420px">
+              <input type="search" id="yt-q" class="form-control form-control-sm cos-input rounded-pill px-3" value="${tab.ytData?.query || ""}" placeholder="Search YouTube videos..." />
+              <button type="submit" class="cos-btn-primary btn-sm rounded-pill px-3">Search</button>
+            </form>
+          </div>
+
+          ${
+            cur
+              ? `<div class="mb-4">
+                  <div class="ratio ratio-16x9 rounded-4 overflow-hidden bg-black shadow">
+                    <iframe src="https://www.youtube-nocookie.com/embed/${cur.videoId}?autoplay=1&rel=0" title="${cur.title}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                  </div>
+                  <div class="fw-bold mt-2">${cur.title}</div>
+                  <div class="small text-secondary">${cur.channel || ""}</div>
+                </div>`
+              : ""
+          }
+
+          <div class="row g-3">
+            ${
+              videos.length === 0
+                ? `<div class="col-12 small text-secondary">No videos found. Try searching above.</div>`
+                : videos
+                    .map(
+                      (v, idx) => `
+                <div class="col-12 col-sm-6 col-md-4">
+                  <div class="settings-group p-2 mb-0 h-100" style="cursor:pointer" data-yt-idx="${idx}">
+                    <div class="position-relative mb-2">
+                      <img src="${v.thumbnail}" alt="${v.title}" class="w-100 rounded-3" style="height:132px;object-fit:cover" />
+                      ${v.duration ? `<span class="position-absolute bottom-0 end-0 m-1 badge bg-dark bg-opacity-85">${v.duration}</span>` : ""}
+                    </div>
+                    <div class="fw-semibold small" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${v.title}</div>
+                    <div class="text-secondary mt-1" style="font-size:0.72rem">${v.channel}${v.views ? " • " + v.views : ""}</div>
+                  </div>
+                </div>`
+                    )
+                    .join("")
+            }
+          </div>
+        </div>
+      `;
+      viewport.querySelector("#yt-search-form").onsubmit = (e) => {
+        e.preventDefault();
+        const q = viewport.querySelector("#yt-q").value.trim();
+        if (q) loadYouTube(tab, q);
+      };
+      viewport.querySelectorAll("[data-yt-idx]").forEach((card) => {
+        card.onclick = () => {
+          const v = videos[Number(card.dataset.ytIdx)];
+          if (!v) return;
+          tab.ytVideo = v;
+          tab.url = `https://www.youtube.com/watch?v=${v.videoId}`;
+          tab.title = v.title.slice(0, 28);
+          renderTabs();
+          renderViewport();
+        };
+      });
+      return;
+    }
+
     if (tab.mode === "search") {
       const sd = tab.searchData || {};
       const results = sd.results || [];
+      const videos = sd.videos || [];
       viewport.innerHTML = `
-        <div class="p-4 mx-auto" style="max-width:780px">
-          <div class="small text-secondary mb-3">Results for <strong>"${sd.query || ""}"</strong> (${sd.engine === "wiki" ? "Wikipedia" : "DuckDuckGo"})</div>
+        <div class="p-4 mx-auto" style="max-width:820px">
+          <div class="small text-secondary mb-3">Search results for <strong>"${sd.query || ""}"</strong></div>
           ${
-            sd.instant
-              ? `<div class="settings-group border-primary">
-                  <div class="small text-uppercase fw-bold" style="color:var(--accent)">Instant Answer &bull; ${sd.instant.source}</div>
-                  <h5 class="fw-bold mt-1 mb-1">${sd.instant.heading}</h5>
-                  <p class="small mb-2">${sd.instant.text}</p>
-                  ${sd.instant.url ? `<button class="cos-btn-ghost" data-surl="${sd.instant.url}">Read Full Source</button>` : ""}
+            videos.length
+              ? `<div class="mb-4">
+                  <div class="fw-bold small mb-2">Videos</div>
+                  <div class="row g-2">
+                    ${videos
+                      .map(
+                        (v) => `
+                      <div class="col-6 col-md-3">
+                        <div class="settings-group p-2 mb-0 h-100" style="cursor:pointer" data-surl="https://www.youtube.com/watch?v=${v.videoId}">
+                          <img src="${v.thumbnail}" alt="${v.title}" class="w-100 rounded-2 mb-1" style="height:78px;object-fit:cover" />
+                          <div class="small fw-semibold text-truncate">${v.title}</div>
+                        </div>
+                      </div>`
+                      )
+                      .join("")}
+                  </div>
                 </div>`
               : ""
           }
           ${
             results.length === 0
-              ? `<div class="settings-group small text-secondary">No search results returned. Try switching search engine or entering a direct URL.</div>`
+              ? `<div class="settings-group small text-secondary">No web results returned. Enter a full domain (e.g. wikipedia.org) to open it directly.</div>`
               : results
                   .map(
                     (r) => `
-                <div class="settings-group mb-2">
-                  <div class="fw-bold" style="color:var(--accent);cursor:pointer" data-surl="${r.url}">${r.title}</div>
-                  <div class="small text-success text-truncate mb-1">${r.url}</div>
-                  <div class="small text-secondary">${r.snippet || ""}</div>
+                <div class="mb-3 pb-2 border-bottom" style="border-color:var(--border-subtle) !important">
+                  <div class="small text-secondary">${r.source || r.url}</div>
+                  <div class="fw-semibold fs-6" style="color:var(--accent);cursor:pointer" data-surl="${r.url}">${r.title}</div>
+                  <div class="small text-secondary mt-1">${r.snippet || ""}</div>
                 </div>`
                   )
                   .join("")
@@ -304,78 +472,27 @@ export function mountWebBrowser(container, _winObj, launchArgs = {}) {
       return;
     }
 
-    if (tab.mode === "frame") {
-      viewport.innerHTML = `
-        <div class="h-100 d-flex flex-column">
-          <div class="px-3 py-1 small text-secondary bg-dark bg-opacity-25 d-flex justify-content-between">
-            <span>Live iframe mode (switch to Reader if site blocks embedding)</span>
-            <a href="${tab.url}" target="_blank" rel="noopener" style="color:var(--accent)">Open External Tab &nearr;</a>
-          </div>
-          <iframe class="browser-frame flex-1" src="${tab.url}" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
-        </div>`;
-      return;
-    }
-
-    const d = tab.readerData;
-    if (!d) {
-      viewport.innerHTML = `<div class="p-4 text-secondary small">Loading...</div>`;
-      return;
-    }
-    if (d.error) {
-      viewport.innerHTML = `
-        <div class="p-4">
-          <div class="alert alert-warning small">${d.error}</div>
-          <button class="cos-btn-primary btn-sm" id="wb-retry-frame">Try Live Iframe Instead</button>
-        </div>`;
-      viewport.querySelector("#wb-retry-frame").onclick = () => {
-        tab.mode = "frame";
-        renderViewport();
-      };
-      return;
-    }
+    // Live site rendering: Proxy mode strips X-Frame-Options so real sites render visually; Direct mode loads raw iframe
+    const frameSrc =
+      tab.mode === "proxy"
+        ? `/api/browser/proxy?url=${encodeURIComponent(tab.url)}&token=${encodeURIComponent(getToken())}`
+        : tab.url;
 
     viewport.innerHTML = `
-      <div class="p-4 mx-auto" style="max-width:780px">
-        <div class="d-flex justify-content-between align-items-start mb-3">
-          <div>
-            <h4 class="fw-bold mb-1">${d.title}</h4>
-            <div class="small text-secondary">${d.url}</div>
-          </div>
-          <a href="${d.url}" target="_blank" rel="noopener" class="cos-btn-ghost text-decoration-none">Open Original &nearr;</a>
-        </div>
-        <div class="settings-group" style="line-height:1.65">
-          ${(d.paragraphs || []).map((p) => `<p class="mb-2 small">${p}</p>`).join("") || `<pre class="small">${d.excerpt || "No readable text found."}</pre>`}
-        </div>
-        ${
-          d.links && d.links.length
-            ? `<div class="settings-group">
-                <div class="fw-bold small mb-2">Extracted Links</div>
-                <div class="d-flex flex-wrap gap-2">
-                  ${d.links.map((l) => `<button class="cos-btn-ghost" style="font-size:0.74rem" data-rlink="${l.url}">${l.text}</button>`).join("")}
-                </div>
-              </div>`
-            : ""
-        }
-      </div>
+      <iframe class="browser-frame w-100 h-100" src="${frameSrc}" referrerpolicy="no-referrer"></iframe>
     `;
-    viewport.querySelectorAll("[data-rlink]").forEach((b) => {
-      b.onclick = () => navigate(b.dataset.rlink);
-    });
   }
 
-  container.querySelector("#wb-engine-sel").onchange = (e) => {
-    searchEngine = e.target.value;
-  };
   container.querySelector("#wb-url-form").onsubmit = (e) => {
     e.preventDefault();
     navigate(urlInput.value);
   };
-  container.querySelector("#wb-home").onclick = () => navigate("connect://home");
-  container.querySelector("#wb-apk-btn").onclick = () => launchApp("apk-installer");
+  container.querySelector("#wb-home").onclick = () => navigate("safari://start");
+  container.querySelector("#wb-new-tab-btn").onclick = createNewTab;
   container.querySelector("#wb-reload").onclick = () => {
     const tab = activeTab();
-    if (tab.mode === "reader") fetchReader(tab);
-    else if (tab.mode === "search") runSearch(tab, urlInput.value);
+    if (tab.mode === "search") runSearch(tab, urlInput.value);
+    else if (tab.mode === "youtube") loadYouTube(tab, tab.ytData?.query || "trending");
     else renderViewport();
   };
   container.querySelector("#wb-back").onclick = () => {
@@ -383,11 +500,7 @@ export function mountWebBrowser(container, _winObj, launchArgs = {}) {
     if (tab.hIdx > 0) {
       tab.hIdx--;
       const prev = tab.history[tab.hIdx];
-      if (prev.startsWith("search://")) {
-        navigate(decodeURIComponent(prev.split("?q=")[1] || ""), false);
-      } else {
-        navigate(prev, false);
-      }
+      navigate(prev.startsWith("search://") ? decodeURIComponent(prev.split("?q=")[1] || "") : prev, false);
     }
   };
   container.querySelector("#wb-fwd").onclick = () => {
@@ -395,32 +508,32 @@ export function mountWebBrowser(container, _winObj, launchArgs = {}) {
     if (tab.hIdx < tab.history.length - 1) {
       tab.hIdx++;
       const next = tab.history[tab.hIdx];
-      if (next.startsWith("search://")) {
-        navigate(decodeURIComponent(next.split("?q=")[1] || ""), false);
-      } else {
-        navigate(next, false);
-      }
+      navigate(next.startsWith("search://") ? decodeURIComponent(next.split("?q=")[1] || "") : next, false);
     }
   };
   modeBtn.onclick = () => {
     const tab = activeTab();
-    if (tab.url === "connect://home" || tab.mode === "search") return;
-    tab.mode = tab.mode === "frame" ? "reader" : "frame";
-    if (tab.mode === "reader" && !tab.readerData) fetchReader(tab);
-    else renderViewport();
+    if (tab.mode === "proxy") tab.mode = "frame";
+    else if (tab.mode === "frame") tab.mode = "proxy";
+    renderViewport();
   };
   container.querySelector("#wb-bookmark-btn").onclick = async () => {
     const tab = activeTab();
-    if (tab.url === "connect://home" || tab.url.startsWith("search://")) return;
+    if (tab.url === "safari://start" || tab.url.startsWith("search://")) return;
     const res = await apiRequest("/api/browser/bookmarks", {
       method: "POST",
       body: JSON.stringify({ title: tab.title, url: tab.url }),
     });
     bookmarks = res.bookmarks || bookmarks;
     renderBookmarks();
-    pushNotification({ title: "Bookmark Added", body: tab.title, app: "Connect Surf" });
+    pushNotification({ title: "Bookmark Added", body: tab.title, app: "Safari" });
+  };
+
+  winObj.onLaunchArgs = (args) => {
+    if (args.url) navigate(args.url);
   };
 
   renderTabs();
   loadBrowserMeta();
+  return () => window.removeEventListener("message", onFrameMessage);
 }

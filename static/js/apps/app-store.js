@@ -32,8 +32,8 @@ export function mountAppStore(container) {
       </aside>
       <div class="app-main">
         <div class="app-toolbar">
-          <span class="fw-bold small">App Store &mdash; Free API &amp; Cloud Apps</span>
-          <input type="search" id="store-search" class="form-control form-control-sm cos-input" style="width:210px;padding:4px 10px" placeholder="Search apps or Mac catalog..." />
+          <span class="fw-bold small">App Store</span>
+          <input type="search" id="store-search" class="form-control form-control-sm cos-input" style="width:210px;padding:4px 10px" placeholder="Search" />
         </div>
         <div class="app-body-scroll" id="store-body"></div>
       </div>
@@ -94,7 +94,7 @@ export function mountAppStore(container) {
                 </div>
                 <p class="small text-secondary mb-3">${m.description}...</p>
                 <div class="d-flex gap-2">
-                  <button class="cos-btn-ghost w-100" data-mac-open="${m.url}">View in Connect Surf</button>
+                  <button class="cos-btn-ghost w-100" data-mac-open="${m.url}">Open in Safari</button>
                 </div>
               </div>
             </div>`
@@ -128,9 +128,8 @@ export function mountAppStore(container) {
 
     body.innerHTML = `
       <div class="p-4 rounded-4 mb-4 text-white" style="background:linear-gradient(135deg,#0284c7,#4f46e5)">
-        <div class="small text-uppercase opacity-75 fw-bold">Featured &bull; Free Public APIs</div>
-        <h4 class="fw-bold mb-1">Install Live Apps onto Your Dock</h4>
-        <div class="small opacity-85">All store apps run natively in CONNECT OS using free public APIs (Open-Meteo, Hacker News, Dictionary, Wikipedia, Frankfurter, CoinGecko, GitHub).</div>
+        <div class="small text-uppercase opacity-75 fw-bold">Featured</div>
+        <h4 class="fw-bold m-0">Discover Apps &amp; Games</h4>
       </div>
       <div class="row g-3">
         ${

@@ -1,8 +1,12 @@
 import base64
 import io
+import ipaddress
 import re
+import socket
 import zipfile
 from datetime import datetime, timezone
+from urllib.parse import urlparse
+import requests
 from bson import ObjectId
 from bson.errors import InvalidId
 from flask import Blueprint, request, jsonify, g
@@ -11,7 +15,26 @@ from backend.auth_utils import token_required
 
 apk_bp = Blueprint("apk", __name__, url_prefix="/api/apk")
 
-MAX_APK_BYTES = 20 * 1024 * 1024
+MAX_APK_BYTES = 24 * 1024 * 1024
+
+
+def _is_safe_apk_url(raw_url: str) -> tuple[bool, str]:
+    try:
+        parsed = urlparse(raw_url)
+    except Exception:
+        return False, "Invalid URL."
+    if parsed.scheme not in ("http", "https"):
+        return False, "Only http and https URLs are supported."
+    host = parsed.hostname
+    if not host or host.lower() in ("localhost", "127.0.0.1", "0.0.0.0", "::1"):
+        return False, "Local URLs are blocked."
+    try:
+        ip = ipaddress.ip_address(socket.gethostbyname(host))
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved:
+            return False, "Private network URLs are blocked."
+    except Exception:
+        pass
+    return True, raw_url
 
 
 def _extract_manifest_strings(raw_bytes: bytes) -> dict:
@@ -142,6 +165,48 @@ def inspect_apk():
         return jsonify({"apk": meta}), 200
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
+
+
+@apk_bp.route("/fetch-url", methods=["POST"])
+@token_required
+def fetch_apk_from_url():
+    """Download an .apk from a public URL, inspect it, and optionally install it."""
+    data = request.get_json(silent=True) or {}
+    url = (data.get("url") or "").strip()
+    ok, err = _is_safe_apk_url(url)
+    if not ok:
+        return jsonify({"error": err}), 400
+    try:
+        resp = requests.get(url, timeout=15, headers={"User-Agent": "CONNECT-OS-APK/1.0"})
+        resp.raise_for_status()
+        raw = resp.content
+        filename = url.split("?")[0].rstrip("/").split("/")[-1] or "downloaded.apk"
+        if not filename.lower().endswith(".apk"):
+            filename += ".apk"
+        meta = _inspect_apk_bytes(raw, filename)
+        return jsonify({"apk": meta}), 200
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception as exc:
+        return jsonify({"error": f"Unable to download APK: {exc}"}), 502
+
+
+@apk_bp.route("/sample", methods=["POST"])
+@token_required
+def create_sample_apk():
+    """Generate a valid sample Android APK archive for testing APK inspection & install."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr(
+            "AndroidManifest.xml",
+            b"com.connect.androidnotes\x00android.permission.INTERNET\x00"
+            b"android.permission.ACCESS_NETWORK_STATE\x00MainActivity\x00",
+        )
+        zf.writestr("classes.dex", b"dex\n035\x00")
+        zf.writestr("resources.arsc", b"ARSC_SAMPLE")
+    raw = buf.getvalue()
+    meta = _inspect_apk_bytes(raw, "Connect_Android_Demo.apk")
+    return jsonify({"apk": meta}), 200
 
 
 @apk_bp.route("/installed", methods=["GET"])

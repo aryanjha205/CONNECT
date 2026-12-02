@@ -95,7 +95,7 @@ function mountFreeToGameCatalog(container) {
               <div class="small text-secondary mb-1">${g.genre} &bull; ${g.platform}</div>
               <p class="small text-secondary mb-2">${g.short_description || ""}</p>
             </div>
-            <button class="cos-btn-primary btn-sm w-100" data-ftg-play="${g.game_url}">Play in Connect Surf</button>
+            <button class="cos-btn-primary btn-sm w-100" data-ftg-play="${g.game_url}">Play in Safari</button>
           </div>
         </div>`
         )

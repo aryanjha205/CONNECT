@@ -16,6 +16,10 @@ import {
   toggleSpacesOverlay,
   showAboutModal,
   showShortcutsModal,
+  showMissionControl,
+  showForceQuitModal,
+  captureDesktopScreenshot,
+  showClipboardModal,
 } from "./desktop.js";
 import { openSpotlight } from "./spotlight.js";
 import { SF } from "./sf-icons.js";
@@ -133,11 +137,16 @@ function _renderConnectMenu(drop, { onLock, onLogout, onReplayBoot }) {
     { divider: true },
     { label: "System Settings...", action: () => launchApp("settings") },
     { label: "App Store...", action: () => launchApp("app-store") },
+    { label: "APK Installer...", action: () => launchApp("apk-installer") },
     { label: "Activity Monitor...", action: () => launchApp("task-manager") },
     { divider: true },
+    { label: "Mission Control", action: showMissionControl },
     { label: "Virtual Desktops", action: toggleSpacesOverlay },
-    { label: "Restart...", action: onReplayBoot },
+    { label: "Take Screenshot", action: captureDesktopScreenshot },
+    { label: "Clipboard History", action: showClipboardModal },
     { divider: true },
+    { label: "Force Quit Applications...", action: showForceQuitModal },
+    { label: "Restart...", action: onReplayBoot },
     { label: "Lock Screen", shortcut: "Alt+L", action: onLock },
     { label: `Log Out ${osState.user?.username || ""}...`, action: onLogout },
   ];
@@ -361,6 +370,14 @@ export function renderControlCenter() {
       <input type="range" min="0" max="100" value="${p.volume ?? 75}" class="cc-range" id="cc-volume-range" />
     </div>
 
+    <div class="cc-slider-card d-flex justify-content-between align-items-center">
+      <div>
+        <div class="cc-tile-title">Night Shift</div>
+        <div class="cc-tile-sub">${p.night_shift ? "Warm display filter active" : "Off"}</div>
+      </div>
+      <input type="checkbox" class="form-check-input" id="cc-night-shift" ${p.night_shift ? "checked" : ""}>
+    </div>
+
     <div class="cc-slider-card d-flex justify-content-between align-items-center" style="cursor:pointer" id="cc-now-playing">
       <div>
         <div class="cc-tile-title">${osState.nowPlaying.title}</div>
@@ -380,6 +397,7 @@ export function renderControlCenter() {
   };
   cc.querySelector("#cc-theme").onclick = () => updatePreference({ theme: p.theme === "dark" ? "light" : "dark" });
   cc.querySelector("#cc-dnd").onclick = () => updatePreference({ dnd_enabled: !p.dnd_enabled });
+  cc.querySelector("#cc-night-shift").onchange = (e) => updatePreference({ night_shift: e.target.checked });
 
   cc.querySelector("#cc-brightness-range").oninput = (e) => updatePreference({ brightness: Number(e.target.value) });
   cc.querySelector("#cc-volume-range").oninput = (e) => {

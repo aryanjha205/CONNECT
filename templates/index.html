@@ -17,8 +17,9 @@
   <link rel="stylesheet" href="/static/css/apps.css" />
 </head>
 <body class="cos-body theme-dark">
-  <!-- Brightness Dimmer Overlay -->
+  <!-- Brightness & Night Shift Overlays -->
   <div id="brightness-overlay" class="brightness-overlay" aria-hidden="true"></div>
+  <div id="night-shift-overlay" class="night-shift-overlay hidden" aria-hidden="true"></div>
 
   <!-- Apple Mac Boot Screen -->
   <section id="boot-screen" class="boot-screen" aria-label="macOS Boot Screen">
@@ -40,11 +41,8 @@
 
     <!-- Top Right Status Bar (like macOS login screen) -->
     <div class="auth-top-bar">
-      <div class="auth-os-pill">
-        <span class="dot-live"></span> macOS
-      </div>
+      <div></div>
       <div class="d-flex align-items-center gap-3">
-        <span class="small opacity-75">Wi-Fi</span>
         <span id="auth-live-clock" class="auth-top-clock">11:38 PM</span>
       </div>
     </div>
@@ -63,7 +61,7 @@
             <path d="M13 52c2-10 10-16 19-16s17 6 19 16" fill="rgba(255,255,255,0.92)" />
           </svg>
         </div>
-        <div id="mac-login-display-name" class="mac-user-title">Sign In to CONNECT OS</div>
+        <div id="mac-login-display-name" class="mac-user-title">Sign In to Mac</div>
 
         <div id="auth-error-box" class="mac-auth-error hidden" role="alert"></div>
 
@@ -75,7 +73,6 @@
             <input id="login-password" type="password" class="mac-pill-input mac-pw-input" placeholder="Enter Password" autocomplete="current-password" required />
             <button type="submit" id="login-submit-btn" class="mac-pill-go" title="Sign In" aria-label="Sign In">&rarr;</button>
           </div>
-          <div class="mac-login-hint" id="mac-login-hint">Enter your password to log in</div>
         </form>
       </div>
 
@@ -196,7 +193,6 @@
           <button type="submit" class="mac-pill-go" title="Unlock">&rarr;</button>
         </div>
         <div id="lock-error" class="mac-auth-error hidden mt-2"></div>
-        <div class="mac-login-hint">Your password is required to unlock</div>
       </form>
     </div>
     <div class="mac-login-bottom-actions">
@@ -304,6 +300,7 @@
 
     <!-- Spaces / Mission Control Bar -->
     <div id="spaces-overlay" class="spaces-overlay hidden" aria-label="Virtual Desktops Overview"></div>
+    <div id="mission-control-overlay" class="mission-control-overlay hidden" aria-label="Mission Control"></div>
 
     <!-- Spotlight Universal Search -->
     <div id="spotlight-overlay" class="spotlight-overlay hidden" role="dialog" aria-label="Spotlight Search">

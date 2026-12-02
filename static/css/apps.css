@@ -180,13 +180,85 @@ body.theme-light .app-nav-btn.active {
   word-wrap: break-word;
 }
 
-/* Browser */
+/* Safari Browser */
+.safari-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 12px;
+  background: var(--surface-card);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.safari-url-pill {
+  flex: 1;
+  max-width: 520px;
+  margin: 0 auto;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--surface-input);
+  border: 1px solid var(--border-glass);
+  display: flex;
+  align-items: center;
+  padding: 0 8px 0 10px;
+  gap: 7px;
+}
+
+.safari-url-pill:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2.5px var(--accent-soft);
+}
+
+.safari-url-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  outline: none;
+  text-align: center;
+}
+
+.safari-url-input:focus {
+  text-align: left;
+}
+
+.safari-fav-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.14s ease, transform 0.14s ease;
+}
+
+.safari-fav-tile:hover {
+  background: var(--surface-hover);
+  transform: translateY(-2px);
+}
+
+.safari-fav-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.25rem;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25);
+}
+
 .browser-tabs-bar {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  background: var(--surface-card);
+  gap: 4px;
+  padding: 4px 10px;
+  background: rgba(0, 0, 0, 0.14);
   border-bottom: 1px solid var(--border-subtle);
   overflow-x: auto;
 }
@@ -195,14 +267,15 @@ body.theme-light .app-nav-btn.active {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 10px;
-  border-radius: 8px;
+  padding: 4px 10px;
+  border-radius: 7px;
   background: transparent;
   border: 1px solid transparent;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--text-secondary);
   cursor: pointer;
-  max-width: 180px;
+  max-width: 190px;
+  flex: 1;
 }
 
 .browser-tab.active {
@@ -467,27 +540,103 @@ body.theme-light .app-nav-btn.active {
   display: block;
 }
 
-/* Settings Cards */
+/* Settings Cards (macOS System Settings Ventura/Sonoma/Sequoia Style) */
 .settings-group {
-  border-radius: 14px;
-  padding: 14px;
+  border-radius: 12px;
+  padding: 13px 15px;
   background: var(--surface-card);
   border: 1px solid var(--border-subtle);
   margin-bottom: 14px;
 }
 
+.mac-set-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  margin-bottom: 8px;
+  transition: background 0.14s ease;
+}
+
+.mac-set-profile-card:hover,
+.mac-set-profile-card.active {
+  background: rgba(120, 120, 128, 0.2);
+}
+
+.mac-set-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #38bdf8, #6366f1);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mac-set-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mac-set-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.mac-set-row:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+
+.mac-set-row:first-child {
+  padding-top: 2px;
+}
+
+.mac-wp-hero {
+  height: 118px;
+  border-radius: 14px;
+  border: 1px solid var(--border-glass);
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  align-items: flex-end;
+  padding: 12px 14px;
+  color: #fff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+}
+
 .wallpaper-swatch {
-  height: 68px;
-  border-radius: 12px;
-  border: 2px solid transparent;
+  height: 76px;
+  border-radius: 11px;
+  border: 2.5px solid transparent;
   cursor: pointer;
   display: flex;
   align-items: flex-end;
   padding: 6px 8px;
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 600;
   color: #fff;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.wallpaper-swatch:hover {
+  transform: scale(1.02);
 }
 
 .wallpaper-swatch.active {

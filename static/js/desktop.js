@@ -4,13 +4,19 @@
 import { osState, on, emit, pushNotification } from "./state.js";
 import { apiRequest } from "./api.js";
 import { launchApp, getAllApps } from "./apps/registry.js";
-import { switchSpace, moveWindowToSpace, getActiveWindow } from "./window-manager.js";
+import { switchSpace, moveWindowToSpace, getActiveWindow, closeWindow, focusWindow, restoreWindow } from "./window-manager.js";
 import { SF } from "./sf-icons.js";
 
 export const WALLPAPERS = [
-  { id: "aurora-connect", name: "Aurora Connect", className: "wp-aurora-connect" },
-  { id: "midnight-nebula", name: "Midnight Nebula", className: "wp-midnight-nebula" },
+  { id: "aurora-connect", name: "Big Sur Waves", className: "wp-aurora-connect" },
+  { id: "sonoma", name: "Sonoma Horizon", className: "wp-sonoma" },
+  { id: "sequoia", name: "Sequoia Forest", className: "wp-sequoia" },
+  { id: "ventura", name: "Ventura Bloom", className: "wp-ventura" },
+  { id: "monterey", name: "Monterey Dusk", className: "wp-monterey" },
+  { id: "catalina", name: "Catalina Coast", className: "wp-catalina" },
+  { id: "mojave", name: "Mojave Night", className: "wp-mojave" },
   { id: "sierra-peaks", name: "Sierra Sunset", className: "wp-sierra-peaks" },
+  { id: "midnight-nebula", name: "Midnight Studio", className: "wp-midnight-nebula" },
   { id: "ocean-glass", name: "Ocean Glass", className: "wp-ocean-glass" },
   { id: "solar-horizon", name: "Solar Horizon", className: "wp-solar-horizon" },
   { id: "emerald-prism", name: "Emerald Prism", className: "wp-emerald-prism" },
@@ -31,6 +37,9 @@ export function applyPreferencesToDOM() {
   const brightness = Math.max(30, Math.min(100, Number(p.brightness ?? 100)));
   const dimmer = document.getElementById("brightness-overlay");
   if (dimmer) dimmer.style.opacity = ((100 - brightness) / 100) * 0.72;
+
+  const nightOverlay = document.getElementById("night-shift-overlay");
+  if (nightOverlay) nightOverlay.classList.toggle("hidden", !p.night_shift);
 
   const wpLayer = document.getElementById("wallpaper-layer");
   if (wpLayer) {
@@ -70,29 +79,71 @@ export function initDesktop() {
   on("music:changed", renderDesktopWidgets);
 
   const stage = document.getElementById("desktop-stage");
-  stage?.addEventListener("contextmenu", (e) => {
-    if (e.target.closest(".os-window") || e.target.closest(".cos-widget")) return;
-    e.preventDefault();
-    showContextMenu(e.clientX, e.clientY, [
-      { label: "New Folder in Desktop", action: () => createDesktopFolder() },
-      { label: "Open File Manager", action: () => launchApp("file-manager") },
+
+  const openQuickMenu = (x, y) => {
+    showContextMenu(x, y, [
+      { label: "New Folder", action: () => createDesktopFolder() },
+      { label: "New File", action: () => createDesktopFile() },
+      { label: "Open Finder", action: () => launchApp("file-manager") },
+      { label: "Open Launchpad", action: () => toggleLaunchpad() },
+      { label: "Mission Control", action: () => showMissionControl() },
+      { divider: true },
       { label: "Open Terminal", action: () => launchApp("terminal") },
+      { label: "Install APK...", action: () => launchApp("apk-installer") },
+      { label: "Take Screenshot", action: () => captureDesktopScreenshot() },
+      { label: "Clipboard History", action: () => showClipboardModal() },
       { divider: true },
       { label: "Change Wallpaper...", action: () => launchApp("settings", { tab: "wallpaper" }) },
       {
-        label: osState.preferences.show_desktop_widgets ? "Hide Desktop Widgets" : "Show Desktop Widgets",
+        label: osState.preferences.show_desktop_widgets ? "Hide Widgets" : "Show Widgets",
         action: () => updatePreference({ show_desktop_widgets: !osState.preferences.show_desktop_widgets }),
       },
       {
-        label: osState.preferences.theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode",
+        label: osState.preferences.theme === "dark" ? "Light Mode" : "Dark Mode",
         action: () => updatePreference({ theme: osState.preferences.theme === "dark" ? "light" : "dark" }),
       },
       { divider: true },
-      { label: "System Settings", action: () => launchApp("settings") },
+      { label: "System Settings...", action: () => launchApp("settings") },
     ]);
+  };
+
+  stage?.addEventListener("contextmenu", (e) => {
+    if (e.target.closest(".os-window") || e.target.closest(".cos-widget") || e.target.closest(".desktop-icon")) return;
+    e.preventDefault();
+    openQuickMenu(e.clientX, e.clientY);
   });
 
-  document.addEventListener("click", () => hideContextMenu());
+  // Double-click or double-tap empty desktop to open the OS Quick Actions Menu
+  let lastTapTime = 0;
+  stage?.addEventListener("dblclick", (e) => {
+    if (e.target.closest(".os-window") || e.target.closest(".cos-widget") || e.target.closest(".desktop-icon")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openQuickMenu(e.clientX, e.clientY);
+  });
+  stage?.addEventListener("touchend", (e) => {
+    if (e.target.closest(".os-window") || e.target.closest(".cos-widget") || e.target.closest(".desktop-icon")) return;
+    const now = Date.now();
+    if (now - lastTapTime < 340 && e.changedTouches?.[0]) {
+      e.preventDefault();
+      openQuickMenu(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+    }
+    lastTapTime = now;
+  });
+
+  // Global OS Clipboard History Tracker
+  document.addEventListener("copy", () => {
+    const text = (window.getSelection()?.toString() || "").trim();
+    if (!text) return;
+    osState.clipboardHistory = [
+      { text: text.slice(0, 600), time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) },
+      ...osState.clipboardHistory.filter((c) => c.text !== text),
+    ].slice(0, 15);
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("#context-menu")) hideContextMenu();
+  });
 
   setInterval(() => {
     const timeEl = document.getElementById("widget-clock-time");
@@ -104,7 +155,7 @@ export function initDesktop() {
 }
 
 async function createDesktopFolder() {
-  const name = window.prompt("New folder name:", "New Folder");
+  const name = await promptOSModal("New Folder", "Folder name", "untitled folder");
   if (!name || !name.trim()) return;
   const desktopFolder = osState.filesCache.find((f) => f.system_key === "desktop");
   const parent_id = desktopFolder ? desktopFolder.id : "root";
@@ -116,10 +167,30 @@ async function createDesktopFolder() {
     if (res.file) {
       osState.filesCache.push(res.file);
       emit("files:changed");
-      pushNotification({ title: "Folder Created", body: `Created "${res.file.name}" on Desktop.`, app: "Finder" });
+      pushNotification({ title: "Folder Created", body: res.file.name, app: "Finder" });
     }
   } catch (err) {
     pushNotification({ title: "Folder Error", body: err.message, app: "Finder" });
+  }
+}
+
+async function createDesktopFile() {
+  const name = await promptOSModal("New File", "File name (e.g. notes.txt)", "untitled.txt");
+  if (!name || !name.trim()) return;
+  const desktopFolder = osState.filesCache.find((f) => f.system_key === "desktop");
+  const parent_id = desktopFolder ? desktopFolder.id : "root";
+  try {
+    const res = await apiRequest("/api/files/file", {
+      method: "POST",
+      body: JSON.stringify({ name: name.trim(), parent_id, content: "" }),
+    });
+    if (res.file) {
+      osState.filesCache.push(res.file);
+      emit("files:changed");
+      pushNotification({ title: "File Created", body: res.file.name, app: "Finder" });
+    }
+  } catch (err) {
+    pushNotification({ title: "File Error", body: err.message, app: "Finder" });
   }
 }
 
@@ -140,10 +211,12 @@ export function renderDesktopIcons() {
     },
   ];
 
-  // Add user's desktop folder items if cached
+  // Add user's desktop folder items if cached (excluding legacy Quick_Start.md)
   const desktopFolder = osState.filesCache.find((f) => f.system_key === "desktop");
   if (desktopFolder) {
-    const items = osState.filesCache.filter((f) => f.parent_id === desktopFolder.id && !f.is_trashed).slice(0, 6);
+    const items = osState.filesCache
+      .filter((f) => f.parent_id === desktopFolder.id && !f.is_trashed && f.name !== "Quick_Start.md")
+      .slice(0, 8);
     items.forEach((f) => {
       shortcuts.push({
         label: f.name,
@@ -317,6 +390,44 @@ export function toggleSpacesOverlay() {
   el.classList.remove("hidden");
 }
 
+export function promptOSModal(title, placeholder = "", defaultValue = "") {
+  return new Promise((resolve) => {
+    const backdrop = document.getElementById("os-modal-backdrop");
+    const card = document.getElementById("os-modal-card");
+    if (!backdrop || !card) return resolve(null);
+
+    card.innerHTML = `
+      <h6 class="fw-bold mb-3">${title}</h6>
+      <form id="os-prompt-form">
+        <input type="text" id="os-prompt-input" class="form-control cos-input mb-3" placeholder="${placeholder}" value="${defaultValue.replace(/"/g, "&quot;")}" autocomplete="off" required />
+        <div class="d-flex justify-content-end gap-2">
+          <button type="button" id="os-prompt-cancel" class="cos-btn-ghost px-3">Cancel</button>
+          <button type="submit" class="cos-btn-primary px-4">Create</button>
+        </div>
+      </form>
+    `;
+    backdrop.classList.remove("hidden");
+    const input = card.querySelector("#os-prompt-input");
+    setTimeout(() => {
+      input.focus();
+      input.select();
+    }, 20);
+
+    const close = (val) => {
+      backdrop.classList.add("hidden");
+      resolve(val);
+    };
+    card.querySelector("#os-prompt-cancel").onclick = () => close(null);
+    backdrop.onclick = (e) => {
+      if (e.target === backdrop) close(null);
+    };
+    card.querySelector("#os-prompt-form").onsubmit = (e) => {
+      e.preventDefault();
+      close(input.value);
+    };
+  });
+}
+
 export function showSystemModal(title, bodyHtml) {
   const backdrop = document.getElementById("os-modal-backdrop");
   const card = document.getElementById("os-modal-card");
@@ -417,4 +528,184 @@ export function toggleLaunchpad(forceClose = false) {
   overlay.onclick = (e) => {
     if (e.target === overlay) overlay.classList.add("hidden");
   };
+}
+
+export function showMissionControl() {
+  const el = document.getElementById("mission-control-overlay");
+  if (!el) return;
+  if (!el.classList.contains("hidden")) {
+    el.classList.add("hidden");
+    return;
+  }
+  const wins = osState.windows;
+  el.innerHTML = `
+    <div class="d-flex justify-content-between align-items-center text-white">
+      <h4 class="fw-bold m-0">Mission Control &mdash; ${wins.length} Open Window${wins.length === 1 ? "" : "s"}</h4>
+      <button type="button" class="cos-btn-ghost text-white" id="mc-close-btn">Done</button>
+    </div>
+    <div class="mc-grid">
+      ${
+        wins.length === 0
+          ? `<div class="text-white-50">No open windows. Launch an app from the Dock or double-tap the desktop.</div>`
+          : wins
+              .map(
+                (w) => `
+          <div class="mc-win-card" data-mc-win="${w.id}">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="fw-bold small text-truncate">${w.title}</span>
+              <button type="button" class="cos-btn-ghost py-0 px-1 text-danger" data-mc-kill="${w.id}">&times;</button>
+            </div>
+            <div class="small text-secondary">Space ${w.space} &bull; ${w.minimized ? "Minimized" : "Active"}</div>
+          </div>`
+              )
+              .join("")
+      }
+    </div>
+  `;
+  el.classList.remove("hidden");
+  el.querySelector("#mc-close-btn").onclick = () => el.classList.add("hidden");
+  el.onclick = (e) => {
+    if (e.target === el) el.classList.add("hidden");
+  };
+  el.querySelectorAll("[data-mc-win]").forEach((card) => {
+    card.onclick = (e) => {
+      if (e.target.dataset.mcKill) return;
+      const w = osState.windows.find((x) => x.id === card.dataset.mcWin);
+      el.classList.add("hidden");
+      if (w) {
+        if (w.minimized) restoreWindow(w.id);
+        else {
+          if (w.space !== osState.currentSpace) switchSpace(w.space);
+          focusWindow(w.id);
+        }
+      }
+    };
+  });
+  el.querySelectorAll("[data-mc-kill]").forEach((btn) => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      closeWindow(btn.dataset.mcKill);
+      el.classList.add("hidden");
+      showMissionControl();
+    };
+  });
+}
+
+export function showForceQuitModal() {
+  const wins = osState.windows;
+  showSystemModal(
+    "Force Quit Applications",
+    `
+      <p class="small text-secondary mb-2">Select an open application window to force quit immediately:</p>
+      <div class="settings-group">
+        ${
+          wins.length === 0
+            ? `<div class="small text-secondary">No running application windows.</div>`
+            : wins
+                .map(
+                  (w) => `
+            <div class="mac-set-row">
+              <span class="small fw-semibold">${w.title} (PID ${w.pid})</span>
+              <button type="button" class="cos-btn-ghost text-danger py-1 px-2" data-fq-id="${w.id}">Force Quit</button>
+            </div>`
+                )
+                .join("")
+        }
+      </div>
+    `
+  );
+  document.querySelectorAll("[data-fq-id]").forEach((b) => {
+    b.onclick = () => {
+      closeWindow(b.dataset.fqId);
+      document.getElementById("os-modal-backdrop")?.classList.add("hidden");
+    };
+  });
+}
+
+export async function captureDesktopScreenshot() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1280;
+  canvas.height = 720;
+  const ctx = canvas.getContext("2d");
+
+  const grad = ctx.createLinearGradient(0, 0, 1280, 720);
+  grad.addColorStop(0, "#1d2152");
+  grad.addColorStop(0.5, "#4b67c4");
+  grad.addColorStop(1, "#992329");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1280, 720);
+
+  // Top menu bar snapshot
+  ctx.fillStyle = "rgba(15,20,34,0.6)";
+  ctx.fillRect(0, 0, 1280, 32);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "600 14px sans-serif";
+  ctx.fillText(`macOS Snapshot — ${new Date().toLocaleString()}`, 24, 21);
+
+  // Draw open windows layout
+  osState.windows.filter((w) => !w.minimized).forEach((w, i) => {
+    const x = 100 + i * 48;
+    const y = 70 + i * 38;
+    ctx.fillStyle = "rgba(24,28,42,0.88)";
+    ctx.fillRect(x, y, 640, 380);
+    ctx.strokeStyle = "rgba(255,255,255,0.25)";
+    ctx.strokeRect(x, y, 640, 380);
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "600 15px sans-serif";
+    ctx.fillText(w.title, x + 20, y + 26);
+  });
+
+  const base64 = canvas.toDataURL("image/png").split(",")[1];
+  const pics = osState.filesCache.find((f) => f.system_key === "pictures");
+  const filename = `Screenshot_${new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19)}.png`;
+  try {
+    const res = await apiRequest("/api/files/file", {
+      method: "POST",
+      body: JSON.stringify({
+        name: filename,
+        parent_id: pics ? pics.id : "root",
+        content: base64,
+        is_base64: true,
+        mime_type: "image/png",
+      }),
+    });
+    osState.filesCache.push(res.file);
+    emit("files:changed");
+    pushNotification({ title: "Screenshot Saved", body: `Saved ${filename} to Pictures.`, app: "Screenshot" });
+  } catch (err) {
+    pushNotification({ title: "Screenshot Error", body: err.message, app: "Screenshot" });
+  }
+}
+
+export function showClipboardModal() {
+  const hist = osState.clipboardHistory || [];
+  showSystemModal(
+    "Clipboard History",
+    `
+      <div class="settings-group">
+        ${
+          hist.length === 0
+            ? `<div class="small text-secondary">Copy any text inside macOS to track recent clipboard items here.</div>`
+            : hist
+                .map(
+                  (c, idx) => `
+            <div class="mac-set-row gap-2">
+              <div class="small text-truncate" style="max-width:340px">${c.text.replace(/</g, "&lt;")}</div>
+              <button type="button" class="cos-btn-ghost py-0 px-2" data-cb-copy="${idx}">Copy (${c.time})</button>
+            </div>`
+                )
+                .join("")
+        }
+      </div>
+    `
+  );
+  document.querySelectorAll("[data-cb-copy]").forEach((b) => {
+    b.onclick = async () => {
+      const item = hist[Number(b.dataset.cbCopy)];
+      if (item && navigator.clipboard) {
+        await navigator.clipboard.writeText(item.text).catch(() => {});
+        pushNotification({ title: "Clipboard", body: "Copied item back to clipboard.", app: "Clipboard" });
+      }
+    };
+  });
 }

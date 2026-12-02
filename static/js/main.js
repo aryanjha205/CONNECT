@@ -49,7 +49,6 @@ function _renderLoginUserState(forceManual = false) {
   const idWrap = document.getElementById("mac-identifier-wrap");
   const idInput = document.getElementById("login-identifier");
   const switchBtn = document.getElementById("mac-switch-user-btn");
-  const hintEl = document.getElementById("mac-login-hint");
 
   let remembered = null;
   if (!forceManual) {
@@ -68,7 +67,6 @@ function _renderLoginUserState(forceManual = false) {
     idInput.value = remembered.username;
     idWrap.classList.add("hidden");
     switchBtn.classList.remove("hidden");
-    hintEl.textContent = "Enter your password to log in";
     setTimeout(() => document.getElementById("login-password")?.focus(), 40);
   } else {
     avatarEl.innerHTML = `<svg viewBox="0 0 64 64" width="46" height="46" fill="none"><circle cx="32" cy="24" r="11" fill="rgba(255,255,255,0.92)"/><path d="M13 52c2-10 10-16 19-16s17 6 19 16" fill="rgba(255,255,255,0.92)"/></svg>`;
@@ -77,7 +75,6 @@ function _renderLoginUserState(forceManual = false) {
     idInput.value = "";
     idWrap.classList.remove("hidden");
     switchBtn.classList.add("hidden");
-    hintEl.textContent = "Enter account name & password, or Set Up New Mac below";
     setTimeout(() => idInput?.focus(), 40);
   }
 }

@@ -11,12 +11,55 @@
   transition: background 0.5s ease;
 }
 
-/* Curated Wallpapers */
-.wp-aurora-connect {
+/* Curated macOS Wallpapers */
+.wp-aurora-connect,
+.wp-big-sur {
   background-color: #161538;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900' preserveAspectRatio='none'><defs><linearGradient id='bgBase' x1='0%25' y1='100%25' x2='100%25' y2='0%25'><stop offset='0%25' stop-color='%2325102b'/><stop offset='55%25' stop-color='%231d2152'/><stop offset='100%25' stop-color='%23101638'/></linearGradient><linearGradient id='redTop' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='%23ef4444'/><stop offset='60%25' stop-color='%23c82829'/><stop offset='100%25' stop-color='%237c1d3e'/></linearGradient><linearGradient id='violetGlow' x1='20%25' y1='0%25' x2='85%25' y2='100%25'><stop offset='0%25' stop-color='%23f43f5e'/><stop offset='45%25' stop-color='%23c026d3'/><stop offset='100%25' stop-color='%236366f1'/></linearGradient><linearGradient id='blueWave' x1='0%25' y1='0%25' x2='100%25' y2='95%25'><stop offset='0%25' stop-color='%233898c8'/><stop offset='48%25' stop-color='%234b67c4'/><stop offset='100%25' stop-color='%235b3ba6'/></linearGradient><linearGradient id='crimsonFront' x1='0%25' y1='0%25' x2='90%25' y2='100%25'><stop offset='0%25' stop-color='%23d13b27'/><stop offset='55%25' stop-color='%23992329'/><stop offset='100%25' stop-color='%232e1032'/></linearGradient></defs><rect width='1600' height='900' fill='url(%23bgBase)'/><path d='M650 0 C820 110 1050 90 1280 180 C1450 245 1540 240 1600 220 L1600 430 C1380 410 1140 310 890 190 C700 100 580 55 520 0 Z' fill='url(%23redTop)' opacity='0.94'/><path d='M480 0 C650 120 900 175 1170 300 C1380 398 1510 400 1600 370 L1600 720 C1320 670 1030 510 760 320 C560 180 430 95 330 0 Z' fill='url(%23violetGlow)' opacity='0.88'/><path d='M250 0 C430 140 650 220 910 340 C1190 470 1370 610 1600 660 L1600 900 L150 900 C80 650 150 320 250 0 Z' fill='url(%23blueWave)' opacity='0.96'/><path d='M0 60 C190 190 360 360 580 510 C820 670 1040 740 1320 900 L0 900 Z' fill='url(%23crimsonFront)' opacity='0.98'/><path d='M0 320 C160 440 340 590 540 720 C700 820 820 870 920 900 L0 900 Z' fill='%233d122f' opacity='0.65'/></svg>");
   background-size: cover;
   background-position: center;
+}
+
+.wp-sonoma {
+  background-color: #0b2239;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900' preserveAspectRatio='none'><defs><linearGradient id='snSky' x1='0%25' y1='0%25' x2='0%25' y2='100%25'><stop offset='0%25' stop-color='%230c4a6e'/><stop offset='50%25' stop-color='%231d4ed8'/><stop offset='100%25' stop-color='%230f172a'/></linearGradient><linearGradient id='snHill1' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='%230d9488'/><stop offset='100%25' stop-color='%23064e3b'/></linearGradient><linearGradient id='snHill2' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='%2314b8a6'/><stop offset='100%25' stop-color='%230f766e'/></linearGradient></defs><rect width='1600' height='900' fill='url(%23snSky)'/><circle cx='1220' cy='190' r='160' fill='%2338bdf8' opacity='0.22'/><path d='M0 540 C340 420 680 560 1050 430 C1300 340 1480 410 1600 460 L1600 900 L0 900 Z' fill='url(%23snHill2)' opacity='0.88'/><path d='M0 640 C420 510 760 720 1200 570 C1400 500 1520 550 1600 590 L1600 900 L0 900 Z' fill='url(%23snHill1)'/></svg>");
+  background-size: cover;
+  background-position: center;
+}
+
+.wp-sequoia {
+  background-color: #071917;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900' preserveAspectRatio='none'><defs><linearGradient id='sqBg' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='%23022c22'/><stop offset='50%25' stop-color='%23134e4a'/><stop offset='100%25' stop-color='%230f172a'/></linearGradient></defs><rect width='1600' height='900' fill='url(%23sqBg)'/><circle cx='800' cy='260' r='260' fill='%23f59e0b' opacity='0.22'/><path d='M0 620 L260 400 L520 590 L820 350 L1140 580 L1420 380 L1600 520 L1600 900 L0 900 Z' fill='%23064e3b' opacity='0.88'/><path d='M0 720 L380 520 L700 690 L1020 490 L1350 670 L1600 560 L1600 900 L0 900 Z' fill='%23022c22'/></svg>");
+  background-size: cover;
+  background-position: center;
+}
+
+.wp-ventura {
+  background-color: #13112c;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900' preserveAspectRatio='none'><defs><linearGradient id='vnBg' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='%230f172a'/><stop offset='50%25' stop-color='%231e3a8a'/><stop offset='100%25' stop-color='%234c1d95'/></linearGradient><linearGradient id='vnPetal' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='%23f97316'/><stop offset='55%25' stop-color='%23eab308'/><stop offset='100%25' stop-color='%23ef4444'/></linearGradient></defs><rect width='1600' height='900' fill='url(%23vnBg)'/><path d='M420 740 C420 340 760 150 1160 220 C1100 560 800 760 420 740 Z' fill='url(%23vnPetal)' opacity='0.92'/><path d='M520 760 C600 440 880 280 1240 360 C1140 620 840 780 520 760 Z' fill='%23fb7185' opacity='0.55'/></svg>");
+  background-size: cover;
+  background-position: center;
+}
+
+.wp-monterey {
+  background-color: #140826;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900' preserveAspectRatio='none'><defs><linearGradient id='mtBg' x1='0%25' y1='0%25' x2='0%25' y2='100%25'><stop offset='0%25' stop-color='%233b0764'/><stop offset='55%25' stop-color='%237e22ce'/><stop offset='100%25' stop-color='%23090d16'/></linearGradient></defs><rect width='1600' height='900' fill='url(%23mtBg)'/><path d='M0 240 C380 160 660 360 1040 240 C1320 150 1480 220 1600 280 L1600 900 L0 900 Z' fill='%23c084fc' opacity='0.34'/><path d='M0 440 C420 330 740 540 1160 410 C1380 340 1500 390 1600 440 L1600 900 L0 900 Z' fill='%23a855f7' opacity='0.45'/><path d='M0 640 C460 540 860 720 1280 610 C1450 565 1540 600 1600 630 L1600 900 L0 900 Z' fill='%232e1065' opacity='0.9'/></svg>");
+  background-size: cover;
+  background-position: center;
+}
+
+.wp-catalina {
+  background:
+    radial-gradient(circle at 28% 22%, rgba(56, 189, 248, 0.55), transparent 48%),
+    radial-gradient(circle at 75% 65%, rgba(251, 146, 60, 0.45), transparent 50%),
+    linear-gradient(180deg, #0c4a6e 0%, #1e3a8a 48%, #0f172a 100%);
+}
+
+.wp-mojave {
+  background:
+    radial-gradient(circle at 72% 24%, rgba(251, 191, 36, 0.42), transparent 44%),
+    radial-gradient(circle at 25% 75%, rgba(217, 119, 6, 0.42), transparent 50%),
+    linear-gradient(165deg, #090d16 0%, #27272a 55%, #451a03 100%);
 }
 
 .wp-midnight-nebula {
@@ -52,6 +95,49 @@
     radial-gradient(circle at 28% 24%, rgba(16, 185, 129, 0.5), transparent 46%),
     radial-gradient(circle at 80% 78%, rgba(6, 182, 212, 0.48), transparent 48%),
     linear-gradient(145deg, #022c22 0%, #064e3b 50%, #0f172a 100%);
+}
+
+/* Night Shift & Mission Control */
+.night-shift-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(255, 148, 45, 0.16);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  z-index: 99998;
+}
+
+.mission-control-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 6950;
+  background: rgba(8, 12, 24, 0.55);
+  backdrop-filter: blur(36px);
+  padding: 52px 28px 100px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.mc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.mc-win-card {
+  border-radius: 14px;
+  padding: 14px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-glass);
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.mc-win-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent);
 }
 
 /* Desktop Icons (macOS top-right column) */

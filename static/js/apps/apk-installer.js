@@ -1,11 +1,11 @@
 /**
- * CONNECT OS — APK Installer & Android Package Manager
+ * CONNECT OS — APK Installer & Android Package Manager (Upload, Drag-Drop, URL, Finder & Sample APK)
  */
 import { apiRequest } from "../api.js";
 import { osState, emit, pushNotification } from "../state.js";
 import { SF } from "../sf-icons.js";
 
-export function mountApkInstaller(container, _winObj, launchArgs = {}) {
+export function mountApkInstaller(container, winObj, launchArgs = {}) {
   let inspectedApk = null;
   let pendingFileObj = null;
   let pendingFileId = launchArgs.fileId || null;
@@ -21,10 +21,13 @@ export function mountApkInstaller(container, _winObj, launchArgs = {}) {
       <div class="app-main">
         <div class="app-toolbar">
           <span class="fw-bold small">Android Package (.apk) Installer</span>
-          <label class="cos-btn-primary btn-sm m-0" style="cursor:pointer">
-            Select .apk File
-            <input type="file" id="apk-file-input" accept=".apk,application/vnd.android.package-archive" class="d-none" />
-          </label>
+          <div class="d-flex gap-2">
+            <button class="cos-btn-ghost" id="apk-sample-btn">Try Sample .apk</button>
+            <label class="cos-btn-primary btn-sm m-0" style="cursor:pointer">
+              Select .apk File
+              <input type="file" id="apk-file-input" accept=".apk,application/vnd.android.package-archive,*/*" class="d-none" />
+            </label>
+          </div>
         </div>
         <div class="app-body-scroll" id="apk-body"></div>
       </div>
@@ -79,13 +82,30 @@ export function mountApkInstaller(container, _winObj, launchArgs = {}) {
     }
   }
 
+  async function inspectFromUrl(url) {
+    pendingFileObj = null;
+    pendingFileId = null;
+    body.innerHTML = `<div class="p-3 small text-secondary">Downloading &amp; inspecting APK from ${url}...</div>`;
+    try {
+      const res = await apiRequest("/api/apk/fetch-url", {
+        method: "POST",
+        body: JSON.stringify({ url }),
+      });
+      inspectedApk = res.apk;
+      mode = "install";
+      render();
+    } catch (err) {
+      body.innerHTML = `<div class="alert alert-danger small">${err.message}</div>`;
+    }
+  }
+
   function render() {
     tabInstallBtn.classList.toggle("active", mode === "install");
     tabInstalledBtn.classList.toggle("active", mode === "installed");
 
     if (mode === "installed") {
       if (installedApks.length === 0) {
-        body.innerHTML = `<div class="text-center text-secondary py-5 small">No APK packages installed yet. Upload a .apk file to inspect and install it.</div>`;
+        body.innerHTML = `<div class="text-center text-secondary py-5 small">No APK packages installed yet. Upload a .apk file, paste an .apk URL, or click "Try Sample .apk".</div>`;
         return;
       }
       body.innerHTML = installedApks
@@ -128,19 +148,29 @@ export function mountApkInstaller(container, _winObj, launchArgs = {}) {
     const cloudApks = osState.filesCache.filter((f) => !f.is_trashed && f.name.toLowerCase().endsWith(".apk"));
     if (!inspectedApk) {
       body.innerHTML = `
-        <div class="settings-group text-center py-4">
+        <div id="apk-dropzone" class="settings-group text-center py-4" style="border:1.5px dashed var(--border-glass)">
           <div class="d-inline-flex align-items-center justify-content-center rounded-4 text-white mb-2" style="width:56px;height:56px;background:linear-gradient(135deg,#22c55e,#15803d);font-weight:700">APK</div>
-          <h5 class="fw-bold mb-1">Install Android Package (.apk)</h5>
-          <p class="small text-secondary mb-3">Upload any <code>.apk</code> file to inspect its AndroidManifest, permissions, and icon, and install it to your CONNECT OS Launchpad &amp; Dock.</p>
-          <label class="cos-btn-primary px-4" style="cursor:pointer">
-            Choose .apk File
-            <input type="file" id="apk-drop-input" accept=".apk,application/vnd.android.package-archive" class="d-none" />
-          </label>
+          <h5 class="fw-bold mb-1">Drop or Select Android Package (.apk)</h5>
+          <p class="small text-secondary mb-3">Inspect <code>AndroidManifest.xml</code>, permissions, and icon, then install directly to your Dock &amp; Launchpad.</p>
+          <div class="d-flex justify-content-center gap-2 flex-wrap">
+            <label class="cos-btn-primary px-4" style="cursor:pointer">
+              Choose .apk File
+              <input type="file" id="apk-drop-input" accept=".apk,application/vnd.android.package-archive,*/*" class="d-none" />
+            </label>
+            <button class="cos-btn-ghost" id="apk-inline-sample">Try Sample Android APK</button>
+          </div>
+        </div>
+        <div class="settings-group">
+          <div class="fw-bold small mb-2">Install APK from Direct URL</div>
+          <form id="apk-url-form" class="d-flex gap-2">
+            <input type="url" id="apk-url-input" class="form-control form-control-sm cos-input" placeholder="https://example.com/app.apk" required />
+            <button type="submit" class="cos-btn-primary btn-sm">Fetch &amp; Inspect</button>
+          </form>
         </div>
         ${
           cloudApks.length
             ? `<div class="settings-group">
-                <div class="fw-bold small mb-2">APK Files Found in Finder</div>
+                <div class="fw-bold small mb-2">APK Files in Finder</div>
                 ${cloudApks
                   .map(
                     (f) => `
@@ -154,8 +184,34 @@ export function mountApkInstaller(container, _winObj, launchArgs = {}) {
             : ""
         }
       `;
+
+      const dz = body.querySelector("#apk-dropzone");
+      dz.ondragover = (e) => {
+        e.preventDefault();
+        dz.style.borderColor = "var(--accent)";
+      };
+      dz.ondragleave = () => {
+        dz.style.borderColor = "var(--border-glass)";
+      };
+      dz.ondrop = (e) => {
+        e.preventDefault();
+        dz.style.borderColor = "var(--border-glass)";
+        if (e.dataTransfer?.files?.[0]) inspectFromFile(e.dataTransfer.files[0]);
+      };
+
       body.querySelector("#apk-drop-input")?.addEventListener("change", (e) => {
         if (e.target.files?.[0]) inspectFromFile(e.target.files[0]);
+      });
+      body.querySelector("#apk-inline-sample")?.addEventListener("click", async () => {
+        const res = await apiRequest("/api/apk/sample", { method: "POST" });
+        inspectedApk = res.apk;
+        pendingFileObj = null;
+        pendingFileId = null;
+        render();
+      });
+      body.querySelector("#apk-url-form")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        inspectFromUrl(body.querySelector("#apk-url-input").value.trim());
       });
       body.querySelectorAll("[data-cloud-apk]").forEach((b) => {
         b.onclick = () => inspectFromCloudId(b.dataset.cloudApk);
@@ -179,7 +235,7 @@ export function mountApkInstaller(container, _winObj, launchArgs = {}) {
           </div>
         </div>
         <div class="d-flex gap-2">
-          <button class="cos-btn-primary px-4" id="apk-confirm-install">Install to CONNECT OS</button>
+          <button class="cos-btn-primary px-4" id="apk-confirm-install">Install to Mac Dock &amp; Launchpad</button>
           <button class="cos-btn-ghost" id="apk-reset-btn">Choose Another</button>
         </div>
       </div>
@@ -214,13 +270,13 @@ export function mountApkInstaller(container, _winObj, launchArgs = {}) {
           await apiRequest("/api/apk/install", { method: "POST", body: JSON.stringify({ apk_meta: inspectedApk }) });
         }
         await refreshInstalled();
-        pushNotification({ title: "APK Installed", body: `${a.app_name} added to Launchpad & Installed APKs.`, app: "APK Installer" });
+        pushNotification({ title: "APK Installed", body: `${a.app_name} added to Dock & Launchpad.`, app: "APK Installer" });
         inspectedApk = null;
         mode = "installed";
         render();
       } catch (err) {
         btn.disabled = false;
-        btn.textContent = "Install to CONNECT OS";
+        btn.textContent = "Install to Mac Dock & Launchpad";
         pushNotification({ title: "Install Failed", body: err.message, app: "APK Installer" });
       }
     };
@@ -228,6 +284,14 @@ export function mountApkInstaller(container, _winObj, launchArgs = {}) {
 
   container.querySelector("#apk-file-input").onchange = (e) => {
     if (e.target.files?.[0]) inspectFromFile(e.target.files[0]);
+  };
+  container.querySelector("#apk-sample-btn").onclick = async () => {
+    const res = await apiRequest("/api/apk/sample", { method: "POST" });
+    inspectedApk = res.apk;
+    pendingFileObj = null;
+    pendingFileId = null;
+    mode = "install";
+    render();
   };
   tabInstallBtn.onclick = () => {
     mode = "install";
@@ -238,8 +302,14 @@ export function mountApkInstaller(container, _winObj, launchArgs = {}) {
     render();
   };
 
+  winObj.onLaunchArgs = (args) => {
+    if (args.fileId) inspectFromCloudId(args.fileId);
+    else if (args.apkUrl) inspectFromUrl(args.apkUrl);
+  };
+
   refreshInstalled().then(() => {
     if (launchArgs.fileId) inspectFromCloudId(launchArgs.fileId);
+    else if (launchArgs.apkUrl) inspectFromUrl(launchArgs.apkUrl);
     else render();
   });
 }

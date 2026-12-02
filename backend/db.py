@@ -78,6 +78,7 @@ DEFAULT_PREFERENCES = {
     "glass_opacity": 0.72,
     "reduced_motion": False,
     "brightness": 100,
+    "night_shift": False,
     "volume": 75,
     "sound_effects": True,
     "wifi_enabled": True,
@@ -189,15 +190,6 @@ def seed_user_workspace(db, user_id, username):
             "mime_type": "image/svg+xml",
             "size": len(sample_svg.encode("utf-8")),
             "content": sample_svg,
-            "is_base64": False,
-        },
-        {
-            "parent_id": folder_ids["desktop"],
-            "name": "Quick_Start.md",
-            "type": "file",
-            "mime_type": "text/markdown",
-            "size": len(welcome_txt.encode("utf-8")),
-            "content": "# CONNECT OS Quick Start\n\n" + welcome_txt,
             "is_base64": False,
         },
     ]

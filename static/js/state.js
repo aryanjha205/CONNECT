@@ -13,6 +13,7 @@ export const osState = {
     glass_opacity: 0.72,
     reduced_motion: false,
     brightness: 100,
+    night_shift: false,
     volume: 75,
     sound_effects: true,
     wifi_enabled: true,
@@ -44,6 +45,7 @@ export const osState = {
   eventsCache: [],
   alarmsCache: [],
   installedApks: [],
+  clipboardHistory: [],
   nowPlaying: {
     title: "Aurora Drift",
     artist: "CONNECT Synth",

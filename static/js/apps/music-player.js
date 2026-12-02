@@ -42,10 +42,9 @@ export function mountMusicPlayer(container, _winObj, launchArgs = {}) {
       <div class="app-main">
         <div class="app-toolbar">
           <form id="mp-search-form" class="d-flex gap-2 flex-1" style="flex:1;max-width:360px">
-            <input type="search" id="mp-search-q" class="form-control form-control-sm cos-input" placeholder="Search Apple Music (artists, songs)..." />
+            <input type="search" id="mp-search-q" class="form-control form-control-sm cos-input" placeholder="Search Apple Music..." />
             <button type="submit" class="cos-btn-primary btn-sm">Search</button>
           </form>
-          <span class="small text-secondary">Free Apple iTunes API</span>
         </div>
 
         <div class="d-flex flex-1 min-h-0" style="flex:1;min-height:0">

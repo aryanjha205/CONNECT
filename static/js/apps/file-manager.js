@@ -6,6 +6,7 @@ import { osState, emit, pushNotification } from "../state.js";
 import { setWindowTitle } from "../window-manager.js";
 import { launchApp } from "./registry.js";
 import { SF } from "../sf-icons.js";
+import { promptOSModal, showContextMenu } from "../desktop.js";
 
 export function mountFileManager(container, winObj, launchArgs = {}) {
   let currentFolderId = launchArgs.folderId || "root";
@@ -53,6 +54,7 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
               <option value="updated_at">Date</option>
             </select>
             <button class="cos-btn-ghost" id="fm-new-folder">${SF.plus(13)} Folder</button>
+            <button class="cos-btn-ghost" id="fm-new-file">${SF.doc(13)} File</button>
             <label class="cos-btn-primary m-0 d-inline-flex align-items-center gap-1" style="padding:4px 10px;font-size:0.78rem;cursor:pointer">
               ${SF.upload(13)} <span>Upload</span>
               <input type="file" id="fm-upload-input" class="d-none" multiple />
@@ -61,9 +63,7 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
         </div>
         <div class="d-flex flex-1 min-h-0" style="flex:1;min-height:0">
           <div class="app-body-scroll" id="fm-listing"></div>
-          <div class="fm-preview-pane" id="fm-preview">
-            <div class="text-secondary small text-center mt-4 px-2">Select an item to preview details.</div>
-          </div>
+          <div class="fm-preview-pane hidden" id="fm-preview"></div>
         </div>
       </div>
     </div>
@@ -200,8 +200,12 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
 
   async function showPreview(fid) {
     const item = items.find((x) => x.id === fid);
-    if (!item) return;
-    previewEl.innerHTML = `<div class="small text-secondary">Loading preview...</div>`;
+    if (!item) {
+      previewEl.classList.add("hidden");
+      return;
+    }
+    previewEl.classList.remove("hidden");
+    previewEl.innerHTML = `<div class="small text-secondary">Loading...</div>`;
 
     let full = item;
     if (item.type === "file") {
@@ -270,7 +274,7 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
       showPreview(full.id);
     });
     previewEl.querySelector("#fm-act-rename")?.addEventListener("click", async () => {
-      const next = window.prompt("Rename item:", full.name);
+      const next = await promptOSModal("Rename", "New name", full.name);
       if (!next || !next.trim()) return;
       await apiRequest(`/api/files/${full.id}`, {
         method: "PUT",
@@ -283,7 +287,7 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
     previewEl.querySelector("#fm-act-trash")?.addEventListener("click", async () => {
       await apiRequest(`/api/files/${full.id}`, { method: "DELETE" });
       selectedId = null;
-      previewEl.innerHTML = `<div class="text-secondary small text-center mt-4">Moved to Trash.</div>`;
+      previewEl.classList.add("hidden");
       await refreshAllCache();
       await loadView();
     });
@@ -298,7 +302,7 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
     previewEl.querySelector("#fm-act-perm-del")?.addEventListener("click", async () => {
       await apiRequest(`/api/files/${full.id}?permanent=true`, { method: "DELETE" });
       selectedId = null;
-      previewEl.innerHTML = `<div class="text-secondary small text-center mt-4">Permanently deleted.</div>`;
+      previewEl.classList.add("hidden");
       await refreshAllCache();
       await loadView();
     });
@@ -359,9 +363,13 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
     filterMode = searchQuery ? "search" : "folder";
     loadView();
   };
-  container.querySelector("#fm-new-folder").onclick = async () => {
-    const name = window.prompt("New folder name:", "untitled folder");
+  async function doCreateFolder() {
+    const name = await promptOSModal("New Folder", "Folder name", "untitled folder");
     if (!name || !name.trim()) return;
+    if (filterMode !== "folder") {
+      filterMode = "folder";
+      currentFolderId = currentFolderId || "root";
+    }
     try {
       await apiRequest("/api/files/folder", {
         method: "POST",
@@ -372,7 +380,50 @@ export function mountFileManager(container, winObj, launchArgs = {}) {
     } catch (err) {
       pushNotification({ title: "Create Folder", body: err.message, app: "Finder" });
     }
-  };
+  }
+
+  async function doCreateFile() {
+    const name = await promptOSModal("New File", "File name (e.g. notes.txt, app.py)", "untitled.txt");
+    if (!name || !name.trim()) return;
+    if (filterMode !== "folder") {
+      filterMode = "folder";
+      currentFolderId = currentFolderId || "root";
+    }
+    try {
+      const res = await apiRequest("/api/files/file", {
+        method: "POST",
+        body: JSON.stringify({ name: name.trim(), parent_id: currentFolderId, content: "" }),
+      });
+      await refreshAllCache();
+      await loadView();
+      if (res.file) {
+        selectedId = res.file.id;
+        showPreview(res.file.id);
+      }
+    } catch (err) {
+      pushNotification({ title: "Create File", body: err.message, app: "Finder" });
+    }
+  }
+
+  container.querySelector("#fm-new-folder").onclick = doCreateFolder;
+  container.querySelector("#fm-new-file").onclick = doCreateFile;
+  listingEl.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    showContextMenu(e.clientX, e.clientY, [
+      { label: "New Folder", action: doCreateFolder },
+      { label: "New File", action: doCreateFile },
+      { divider: true },
+      { label: "Refresh", action: loadView },
+    ]);
+  });
+  listingEl.addEventListener("click", (e) => {
+    if (!e.target.closest("[data-fid]")) {
+      selectedId = null;
+      previewEl.classList.add("hidden");
+      renderItems();
+    }
+  });
   container.querySelector("#fm-upload-input").onchange = async (e) => {
     const files = Array.from(e.target.files || []);
     for (const file of files) {

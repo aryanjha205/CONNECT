@@ -4,6 +4,7 @@
 import { apiRequest } from "../api.js";
 import { osState, emit, pushNotification } from "../state.js";
 import { setWindowTitle } from "../window-manager.js";
+import { promptOSModal } from "../desktop.js";
 
 export function mountTextEditor(container, winObj, launchArgs = {}) {
   let currentFile = null;
@@ -75,7 +76,7 @@ export function mountTextEditor(container, winObj, launchArgs = {}) {
 
   async function saveFile(saveAs = false) {
     if (!currentFile || saveAs) {
-      const name = window.prompt("Save file as (e.g. notes.txt, script.py):", currentFile?.name || "untitled.txt");
+      const name = await promptOSModal("Save File As", "Filename (e.g. notes.txt, script.py)", currentFile?.name || "untitled.txt");
       if (!name || !name.trim()) return;
       const docs = osState.filesCache.find((f) => f.system_key === "documents");
       const res = await apiRequest("/api/files/file", {
